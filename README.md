@@ -1,16 +1,18 @@
-<p align="center"><img src="assets/banner.svg" alt="hAI.Maennergruppe" width="100%"></p>
+<p align="center"><img src="assets/banner.svg" alt="hAI.Männerabend" width="100%"></p>
 
 <p align="center">
-  <a href="https://github.com/jbkunama1/HAI.Maennergruppe/actions/workflows/docker.yml"><img src="https://github.com/jbkunama1/HAI.Maennergruppe/actions/workflows/docker.yml/badge.svg" alt="Docker"></a>
-  <a href="https://github.com/jbkunama1/HAI.Maennergruppe/actions/workflows/secret-scan.yml"><img src="https://github.com/jbkunama1/HAI.Maennergruppe/actions/workflows/secret-scan.yml/badge.svg" alt="Secret-Scan"></a>
-  <img src="https://img.shields.io/badge/Version-0.1.0-e0a526?style=flat-square" alt="Version">
+  <a href="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/test.yml"><img src="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/test.yml/badge.svg" alt="Container-Test"></a>
+  <a href="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/docker.yml"><img src="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/docker.yml/badge.svg" alt="Docker"></a>
+  <a href="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/secret-scan.yml"><img src="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/secret-scan.yml/badge.svg" alt="Secret-Scan"></a>
+  <img src="https://img.shields.io/badge/Version-0.2.0-e0a526?style=flat-square" alt="Version">
   <img src="https://img.shields.io/badge/Node-22-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node 22">
+  <img src="https://img.shields.io/badge/SQLite-eingebaut-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite">
   <img src="https://img.shields.io/badge/Docker-GHCR-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
   <img src="https://img.shields.io/badge/Portainer-Stack-13BEF9?style=flat-square&logo=portainer&logoColor=white" alt="Portainer">
-  <img src="https://img.shields.io/badge/Sprache-Deutsch-ff7a3d?style=flat-square" alt="Deutsch">
 </p>
 
-<p align="center"><b>🍻 Die Übersichtsseite für unsere Männergruppe – Spielstände, Neuigkeiten, Termine und Mitglieder an einem Ort.</b></p>
+<p align="center"><b>🍻 Die private Seite für unseren Männerabend – Konzerte, KSC, Dart, Kneipe und alles dazwischen.</b><br>
+👥 Line · Timo · Willi – Gäste kommen per Einladungslink dazu.</p>
 
 ---
 
@@ -18,59 +20,76 @@
 
 | | Bereich | Inhalt |
 |---|---|---|
-| 🎯 | **Spielstände** | Dart, Billard und Kicker – Ergebnisse und Top 3 je Spiel |
-| 📰 | **Neuigkeiten** | Newsfeed mit Titel, Text und Datum |
-| 📅 | **Termine** | Events mit Datum und Ort, chronologisch sortiert |
-| 👥 | **Mitglieder** | Namen mit Avatar (Emoji oder Bild-URL) |
-| 🔐 | **Admin** | Eintragen und Löschen nur mit Admin-Token |
-| 🧪 | **Beispieldaten** | Optional per `SEED_DEMO=true` |
+| 📅 | **Events** | 🎸 Konzert · ⚽ Sport/KSC · 🎯 Dart · 🍺 Kneipe · 🎳 Kegeln · 🚴 Radfahren · 🎱 Billard · ✨ Sonstiges |
+| ✉️ | **Einladungslink** | Pro Event ein Link für Gäste – Zu- oder Absage mit Name und Kommentar, ohne Login. Link jederzeit erneuerbar. |
+| 🏆 | **Ewige Dart-Rangliste** | Siege, Spiele, Quote, Serie 🔥 und Form der letzten 5 Spiele – über alle Jahre, Gäste getrennt |
+| 🎱 | **Weitere Ergebnisse** | Billard, Kegeln, Kicker |
+| 📸 | **Medien** | Bilder, Videos und PDFs hochladen, pro Event als Galerie, Videos mit Vorspulen |
+| 🖼️ | **Bild des Tages** | Täglich ein Bild aus euren Uploads – für alle gleich |
+| 💬 | **Spruch des Tages** | ~100 Sprüche zu Freundschaft, Sport und Kneipe, eigene ergänzbar, ohne Internetzugriff |
+| 📰 | **News & Ideen** | Neuigkeiten posten, Ideen fürs nächste Treffen mit 👍 abstimmen |
+| 🔐 | **Login** | Eigenes Passwort je Mitglied (scrypt), Sitzung 30 Tage, Sperre nach 10 Fehlversuchen |
 
 ## 🏗️ Ablauf
 
 <p align="center"><img src="assets/architektur.svg" alt="GitHub → Actions → GHCR → Portainer" width="100%"></p>
 
-## 🛠️ Technik
-
-- 🟢 Node 22 ohne externe Abhängigkeiten
-- 💾 Daten als JSON in `/data/db.json`
-- ❤️ Healthcheck: `GET /health`
-- 🛡️ Container: UID 1000, `read_only`, `cap_drop: ALL`, 128 MB Speicherlimit
+Bei jedem Push startet der **Container-Test** (read-only, UID 1000, kompletter Funktionsdurchlauf). Erst wenn er auf `main` grün ist, baut **Docker-Image (GHCR)** das Image.
 
 ## 🚀 Deployment (Portainer)
 
-1. 📁 Host-Verzeichnis vorbereiten:
+1. 📁 Host-Verzeichnis anlegen:
    ```bash
-   mkdir -p /opt/hai-maennergruppe/data && chown 1000:1000 /opt/hai-maennergruppe/data
+   mkdir -p /opt/hai-maennerabend/data && chown -R 1000:1000 /opt/hai-maennerabend
    ```
 2. 🐳 Stack aus `docker-compose.yml` anlegen (Netzwerk `highfishNetwork`, Watchtower aktiv).
-3. ⚙️ Umgebungsvariablen setzen (siehe `.env.example`):
+3. ⚙️ Umgebungsvariablen setzen:
 
-| Variable | Pflicht | Bedeutung |
+| Variable | Pflicht | Standard | Bedeutung |
+|---|---|---|---|
+| `SETUP_TOKEN` | ✅ ja | – | Token für die Ersteinrichtung der Passwörter, verdeckt eintragen |
+| `MEMBERS` | ➖ nein | `Line,Timo,Willi` | Mitglieder, kommagetrennt |
+| `MAX_UPLOAD_MB` | ➖ nein | `200` | Maximale Dateigröße pro Upload |
+| `SEED_DEMO` | ➖ nein | `false` | `true` lädt Beispieleinträge beim ersten Start |
+| `PORT` | ➖ nein | `8080` | Host-Port |
+
+4. 🔑 Jedes Mitglied öffnet einmal `/setup`, wählt seinen Namen und legt mit dem Setup-Token sein Passwort fest.
+5. 🌍 Für Einladungslinks muss die Seite von außen erreichbar sein (z. B. Cloudflare-Tunnel). Gäste sehen nur `/e/<link>`.
+
+### 📥 Vorhandene Medien übernehmen
+
+Dateien nach `/opt/hai-maennerabend/data/import/` kopieren und den Container neu starten – sie werden automatisch in die Mediathek verschoben.
+
+## 🛠️ Technik
+
+- 🟢 Node 22 ohne externe Abhängigkeiten, Datenbank über eingebautes `node:sqlite`
+- 💾 Daten: `/data/maennerabend.db`, Uploads: `/data/media`
+- ❤️ Healthcheck: `GET /health`
+- 🛡️ Container: UID 1000, `read_only`, `cap_drop: ALL`, `no-new-privileges`, 256 MB
+- 🔒 Dateien nur mit Login abrufbar, Upload-Whitelist (jpg, png, gif, webp, mp4, mov, webm, pdf)
+
+## 🔌 API (Auszug)
+
+| Methode | Pfad | Zugriff |
 |---|---|---|
-| `ADMIN_TOKEN` | ✅ ja | Token für Schreibzugriff, verdeckt eintragen |
-| `PORT` | ➖ nein | Host-Port, Standard `8080` |
-| `SEED_DEMO` | ➖ nein | `true` lädt Beispieleinträge aus `seed.json`, solange noch keine Daten existieren |
-
-## 🔌 API
-
-| Methode | Pfad | Auth |
-|---|---|---|
-| `GET` | `/api/{members\|scores\|news\|events}` | – |
-| `POST` | `/api/<bereich>` | 🔑 `Bearer <ADMIN_TOKEN>` |
-| `DELETE` | `/api/<bereich>/<id>` | 🔑 `Bearer <ADMIN_TOKEN>` |
+| `POST` | `/api/login` · `/api/setup` | öffentlich |
+| `GET` / `POST` | `/api/invite/<link>` | Gäste |
+| `GET` / `POST` / `PUT` / `DELETE` | `/api/events` | 🔑 Mitglieder |
+| `GET` / `POST` / `DELETE` | `/api/games` · `GET /api/ranking` | 🔑 Mitglieder |
+| `GET` / `PUT` / `DELETE` | `/api/media` · `GET /file/<id>` | 🔑 Mitglieder |
+| `GET` / `POST` | `/api/posts` · `/api/today` · `/api/quotes` | 🔑 Mitglieder |
 
 ## 📂 Struktur
 
 ```
-├── server.js          # Server und API
-├── public/            # Web-Oberfläche
+├── server.js          # Server, API, Datenbank
+├── public/            # Oberfläche (App, Einladung, Setup)
+├── quotes.json        # Sprüche des Tages
 ├── seed.json          # Beispieleinträge
 ├── assets/            # Grafiken für README und Pages
-├── media/             # Fotos und Videos (nicht im Image)
-├── Dockerfile
-└── docker-compose.yml
+└── .github/workflows/ # Test, Image, Secret-Scan, Pages
 ```
 
 ---
 
-<p align="center">Gebaut mit ❤️ und 🍺 · <a href="https://jbkunama1.github.io/HAI.Maennergruppe/">Projektseite</a></p>
+<p align="center">Gebaut mit ❤️, 🎯 und 🍺 · <a href="https://jbkunama1.github.io/hAI.Maennerabend/">Projektseite</a> · Nicht affiliiert mit dem Karlsruher SC</p>

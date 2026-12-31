@@ -1,14 +1,6 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Männergruppe</title><link rel="stylesheet" href="style.css"></head><body>
-<header><h1>Männergruppe</h1><button id="login">Admin</button></header>
-<main>
-<section><h2>Spielstände</h2><div id="ranking"></div><ul id="scores"></ul>
-<form data-coll="scores" class="admin"><select name="game"><option>Dart</option><option>Billard</option><option>Kicker</option></select>
-<input name="winner" placeholder="Sieger" required><input name="loser" placeholder="Gegner" required><input name="result" placeholder="Ergebnis, z. B. 3:1"><button>Eintragen</button></form></section>
-<section><h2>Neuigkeiten</h2><ul id="news"></ul>
-<form data-coll="news" class="admin"><input name="title" placeholder="Titel" required><textarea name="text" placeholder="Text"></textarea><button>Veröffentlichen</button></form></section>
-<section><h2>Termine</h2><ul id="events"></ul>
-<form data-coll="events" class="admin"><input name="title" placeholder="Was?" required><input name="date" type="datetime-local" required><input name="place" placeholder="Wo?"><button>Anlegen</button></form></section>
-<section><h2>Mitglieder</h2><ul id="members" class="avatars"></ul>
-<form data-coll="members" class="admin"><input name="name" placeholder="Name" required><input name="avatar" placeholder="Avatar (Emoji oder Bild-URL)"><button>Hinzufügen</button></form></section>
-</main><script src="app.js"></script></body></html>
+<title>hAI.Männerabend</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg"></head><body>
+<header><h1>🍻 hAI.Männerabend</h1><nav id="nav" hidden></nav><span id="who" class="mut"></span></header>
+<main id="app"></main>
+<div id="lightbox" onclick="this.classList.remove('on');this.innerHTML=''"></div>
+<script src="/app.js"></script></body></html>

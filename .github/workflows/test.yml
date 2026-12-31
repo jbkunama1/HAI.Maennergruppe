@@ -1,0 +1,58 @@
+name: Container-Test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image bauen
+        run: docker build -t maennerabend:test .
+      - name: Container starten (read-only, UID 1000)
+        run: |
+          mkdir -p data && sudo chown 1000:1000 data
+          docker run -d --name t --read-only --tmpfs /tmp --cap-drop ALL -u 1000:1000 -p 8080:8080 \
+            -e SETUP_TOKEN=testtoken -e SEED_DEMO=true -e MAX_UPLOAD_MB=1 -v "$PWD/data:/data" maennerabend:test
+          for i in $(seq 1 30); do curl -sf localhost:8080/health && break; sleep 1; done
+          docker logs t
+      - name: Funktionstest
+        run: |
+          set -e; B=localhost:8080; J='Content-Type: application/json'
+          ok(){ echo "✅ $1"; }; fail(){ echo "❌ $1"; docker logs t; exit 1; }
+          check(){ [ "$2" = "$3" ] && ok "$1 ($2)" || fail "$1: erwartet $3, bekommen $2"; }
+          check "Health" "$(curl -s -o /dev/null -w '%{http_code}' $B/health)" 200
+          check "Startseite" "$(curl -s -o /dev/null -w '%{http_code}' $B/)" 200
+          check "API ohne Login gesperrt" "$(curl -s -o /dev/null -w '%{http_code}' $B/api/events)" 401
+          check "Setup mit falschem Token" "$(curl -s -o /dev/null -w '%{http_code}' -H "$J" -d '{"token":"x","name":"Line","password":"geheim123"}' $B/api/setup)" 403
+          check "Setup Line" "$(curl -s -o /dev/null -w '%{http_code}' -H "$J" -d '{"token":"testtoken","name":"Line","password":"geheim123"}' $B/api/setup)" 200
+          check "Setup doppelt" "$(curl -s -o /dev/null -w '%{http_code}' -H "$J" -d '{"token":"testtoken","name":"Line","password":"anders123"}' $B/api/setup)" 409
+          check "Login falsch" "$(curl -s -o /dev/null -w '%{http_code}' -H "$J" -d '{"name":"Line","password":"falsch"}' $B/api/login)" 401
+          check "Login" "$(curl -s -c c.txt -o /dev/null -w '%{http_code}' -H "$J" -d '{"name":"Line","password":"geheim123"}' $B/api/login)" 200
+          C="-b c.txt"
+          curl -s $C $B/api/me | grep -q '"Willi"' && ok "Mitglieder Line, Timo, Willi" || fail "Mitglieder"
+          curl -s $C $B/api/today | grep -q '"quote":"..*"' && ok "Spruch des Tages" || fail "Spruch"
+          check "Event anlegen" "$(curl -s $C -o /dev/null -w '%{http_code}' -H "$J" -d '{"title":"Konzert","category":"Konzert","date":"2027-03-01T20:00","place":"Tollhaus"}' $B/api/events)" 201
+          INV=$(curl -s $C $B/api/events | grep -o '"invite":"[^"]*"' | head -1 | cut -d'"' -f4)
+          check "Einladungsseite" "$(curl -s -o /dev/null -w '%{http_code}' $B/e/$INV)" 200
+          check "Einladung lesen ohne Login" "$(curl -s -o /dev/null -w '%{http_code}' $B/api/invite/$INV)" 200
+          check "Gast sagt zu" "$(curl -s -o /dev/null -w '%{http_code}' -H "$J" -d '{"name":"Gast Peter","status":"ja"}' $B/api/invite/$INV)" 200
+          check "Ungültiger Link" "$(curl -s -o /dev/null -w '%{http_code}' $B/api/invite/falsch)" 404
+          check "Dartspiel" "$(curl -s $C -o /dev/null -w '%{http_code}' -H "$J" -d '{"game":"Dart","player1":"Line","player2":"Gast Peter","winner":"Line","result":"3:0"}' $B/api/games)" 201
+          curl -s $C $B/api/ranking | grep -q '"name":"Line","member":true' && ok "Ewige Rangliste" || fail "Rangliste"
+          printf '\xff\xd8\xff\xe0testbild' > bild.jpg
+          check "Bild hochladen" "$(curl -s $C -o /dev/null -w '%{http_code}' -X PUT --data-binary @bild.jpg "$B/api/media?name=bild.jpg")" 201
+          check "Falscher Dateityp" "$(curl -s $C -o /dev/null -w '%{http_code}' -X PUT --data-binary @bild.jpg "$B/api/media?name=x.exe")" 415
+          head -c 2000000 /dev/zero > gross.pdf
+          check "Zu große Datei" "$(curl -s $C -o /dev/null -w '%{http_code}' -X PUT --data-binary @gross.pdf "$B/api/media?name=gross.pdf")" 413
+          check "Datei ohne Login gesperrt" "$(curl -s -o /dev/null -w '%{http_code}' $B/file/1)" 401
+          check "Datei mit Login" "$(curl -s $C -o /dev/null -w '%{http_code}' $B/file/1)" 200
+          check "Video-Range" "$(curl -s $C -o /dev/null -w '%{http_code}' -H 'Range: bytes=0-3' $B/file/1)" 206
+          curl -s $C $B/api/today | grep -q '"image":{"id"' && ok "Bild des Tages" || fail "Bild des Tages"
+          check "Idee posten" "$(curl -s $C -o /dev/null -w '%{http_code}' -H "$J" -d '{"type":"idee","title":"Radtour"}' $B/api/posts)" 201
+          check "Pfad-Traversal" "$(curl -s -o /dev/null -w '%{http_code}' --path-as-is $B/../server.js)" 404
+          docker restart t >/dev/null; for i in $(seq 1 30); do curl -sf $B/health >/dev/null && break; sleep 1; done
+          curl -s $C $B/api/ranking | grep -q '"Line"' && ok "Daten nach Neustart erhalten" || fail "Persistenz"
+          [ "$(docker inspect -f '{{.State.Health.Status}}' t)" != unhealthy ] && ok "Docker-Healthcheck" || fail "Healthcheck"

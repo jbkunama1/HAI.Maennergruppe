@@ -1,23 +1,146 @@
-const $ = s => document.querySelector(s);
-let token = sessionStorage.getItem('token') || '';
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const api = (p, o = {}) => fetch('/api/' + p, { ...o, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token } });
-const del = (c, id) => token ? ` <button class="del" onclick="remove('${c}','${id}')">x</button>` : '';
-const avatar = a => /^https?:\/\//.test(a || '') ? `<img class="av" src="${esc(a)}" alt="">` : `<span class="av">${esc(a || '🙂')}</span>`;
-const fmt = d => new Date(d).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
-const render = {
-  scores: l => { $('#scores').innerHTML = l.map(s => `<li><span><b>${esc(s.game)}</b>: ${esc(s.winner)} schlägt ${esc(s.loser)} ${esc(s.result)}</span>${del('scores', s.id)}</li>`).join('');
-    const w = {}; l.forEach(s => { w[s.game] ??= {}; w[s.game][s.winner] = (w[s.game][s.winner] || 0) + 1; });
-    $('#ranking').innerHTML = Object.entries(w).map(([g, m]) => `<b>${esc(g)}</b>: ` + Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, c]) => `${esc(n)} (${c})`).join(', ')).join('<br>'); },
-  news: l => $('#news').innerHTML = l.map(n => `<li><span><b>${esc(n.title)}</b><br>${esc(n.text)}<br><small>${fmt(n.created)}</small></span>${del('news', n.id)}</li>`).join(''),
-  events: l => $('#events').innerHTML = l.sort((a, b) => a.date.localeCompare(b.date)).map(e => `<li><span><b>${esc(e.title)}</b><br>${fmt(e.date)} ${esc(e.place)}</span>${del('events', e.id)}</li>`).join(''),
-  members: l => $('#members').innerHTML = l.map(m => `<li>${avatar(m.avatar)} ${esc(m.name)}${del('members', m.id)}</li>`).join(''),
+'use strict';
+const $ = s => document.querySelector(s), app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ICON = { Konzert: '🎸', Sport: '⚽', Dart: '🎯', Kneipe: '🍺', Kegeln: '🎳', Radfahren: '🚴', Billard: '🎱', Sonstiges: '✨', Kicker: '⚽' };
+const fmt = d => new Date(d).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const fmtD = d => new Date(d).toLocaleDateString('de-DE');
+const api = async (p, o = {}) => { const r = await fetch('/api/' + p, { headers: { 'Content-Type': 'application/json' }, ...o, body: o.body && typeof o.body !== 'string' && !(o.body instanceof Blob) ? JSON.stringify(o.body) : o.body });
+  if (r.status === 401 && p !== 'login') { showLogin(); throw new Error('login'); }
+  const d = r.status === 204 ? null : await r.json(); if (!r.ok) { alert('❌ ' + (d?.error || r.status)); throw new Error(d?.error); } return d; };
+const formData = f => Object.fromEntries(new FormData(f));
+let ME = null;
+const VIEWS = { start: '🏠 Start', events: '📅 Events', dart: '🎯 Dart', spiele: '🎱 Ergebnisse', medien: '📸 Medien', posts: '📰 News & Ideen', konto: '👤 Konto' };
+
+function showLogin() {
+  ME = null; $('#nav').hidden = true; $('#who').textContent = '';
+  app.innerHTML = `<div class="card center"><h2>🔐 Anmelden</h2><form id="lf"><input name="name" placeholder="Name" required autocomplete="username">
+  <input name="password" type="password" placeholder="Passwort" required autocomplete="current-password"><button>Anmelden</button></form>
+  <p class="mut">Noch kein Passwort? <a href="/setup">Ersteinrichtung</a></p></div>`;
+  $('#lf').onsubmit = async e => { e.preventDefault(); await api('login', { method: 'POST', body: formData(e.target) }); init(); };
+}
+async function init() {
+  try { ME = await api('me'); } catch { return; }
+  $('#who').innerHTML = `👋 ${esc(ME.name)} <button class="sec" id="lo">Abmelden</button>`;
+  $('#lo').onclick = async () => { await api('logout', { method: 'POST' }); showLogin(); };
+  $('#nav').hidden = false; $('#nav').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button data-v="${k}">${v}</button>`).join('');
+  $('#nav').onclick = e => { if (e.target.dataset.v) location.hash = e.target.dataset.v; };
+  route();
+}
+window.onhashchange = () => ME && route();
+function route() { const v = location.hash.slice(1) || 'start'; document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); (R[v] || R.start)(); }
+const memberOpts = (sel = '') => ME.members.map(n => `<option ${n === sel ? 'selected' : ''}>${esc(n)}</option>`).join('');
+const mediaTile = m => {
+  const src = '/file/' + m.id, cap = `<figcaption><span>${esc(m.name)}</span><button class="del" data-delmedia="${m.id}">x</button></figcaption>`;
+  if (m.mime.startsWith('image/')) return `<figure><img loading="lazy" src="${src}" alt="${esc(m.name)}" data-light="${src}">${cap}</figure>`;
+  if (m.mime.startsWith('video/')) return `<figure><video preload="metadata" src="${src}#t=0.5" data-lightv="${src}"></video>${cap}</figure>`;
+  return `<figure><a class="pdf" href="${src}" target="_blank" rel="noopener">📄</a>${cap}</figure>`;
 };
-const load = () => Object.keys(render).forEach(async c => render[c](await (await api(c)).json()));
-window.remove = async (c, id) => { if (confirm('Wirklich löschen?')) { await api(c + '/' + id, { method: 'DELETE' }); load(); } };
-document.querySelectorAll('form').forEach(f => f.onsubmit = async e => { e.preventDefault();
-  const r = await api(f.dataset.coll, { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(f))) });
-  if (r.ok) { f.reset(); load(); } else alert((await r.json()).error); });
-const setAdmin = () => { document.body.classList.toggle('admin', !!token); $('#login').textContent = token ? 'Abmelden' : 'Admin'; };
-$('#login').onclick = () => { token = token ? '' : (prompt('Admin-Token:') || ''); sessionStorage.setItem('token', token); setAdmin(); load(); };
-setAdmin(); load();
+app.onclick = async e => {
+  const t = e.target;
+  if (t.dataset.light) { $('#lightbox').innerHTML = `<img src="${t.dataset.light}">`; $('#lightbox').classList.add('on'); }
+  if (t.dataset.lightv) { $('#lightbox').innerHTML = `<video controls autoplay src="${t.dataset.lightv}" onclick="event.stopPropagation()"></video>`; $('#lightbox').classList.add('on'); }
+  if (t.dataset.delmedia && confirm('Datei löschen?')) { await api('media/' + t.dataset.delmedia, { method: 'DELETE' }); route(); }
+};
+
+const R = {
+  async start() {
+    const [today, events, rank, posts] = await Promise.all([api('today'), api('events'), api('ranking'), api('posts')]);
+    const now = new Date().toISOString().slice(0, 16), next = events.filter(e => e.date >= now).reverse().slice(0, 3);
+    app.innerHTML = `<div class="grid">
+    <div class="card"><h2>💬 Spruch des Tages</h2><p class="quote">„${esc(today.quote)}“</p></div>
+    <div class="card"><h2>🖼️ Bild des Tages</h2>${today.image ? `<img class="potd" src="/file/${today.image.id}" alt="${esc(today.image.name)}" data-light="/file/${today.image.id}">` : '<p class="mut">Noch keine Bilder hochgeladen.</p>'}</div>
+    <div class="card"><h2>📅 Nächste Events</h2><ul>${next.map(e => `<li>${ICON[e.category]} <b>${esc(e.title)}</b><br><span class="mut">${fmt(e.date)} · ${esc(e.place)} · ✅ ${e.yes}</span></li>`).join('') || '<li class="mut">Nichts geplant.</li>'}</ul></div>
+    <div class="card"><h2>🏆 Dart – ewige Rangliste</h2><ol>${rank.filter(r => r.member).slice(0, 3).map(r => `<li>${esc(r.name)} – ${r.wins} Siege (${r.quote} %)</li>`).join('') || '<li class="mut">Noch keine Spiele.</li>'}</ol></div>
+    <div class="card"><h2>📰 Neuestes</h2><ul>${posts.slice(0, 3).map(p => `<li>${p.type === 'idee' ? '💡' : '📰'} <b>${esc(p.title)}</b> <span class="mut">${esc(p.author || '')}</span></li>`).join('') || '<li class="mut">Noch nichts.</li>'}</ul></div>
+    </div>`;
+  },
+  async events() {
+    const events = await api('events'), now = new Date().toISOString().slice(0, 16);
+    const item = e => `<li><div class="row"><span>${ICON[e.category]} <b>${esc(e.title)}</b> <span class="tag">${esc(e.category)}</span></span>
+      <span class="form-actions"><button class="sec" data-inv="${e.invite}">🔗 Link kopieren</button><button class="sec" data-rs="${e.id}">👥 ${e.yes} Zusagen</button><button class="sec" data-edit="${e.id}">✏️</button><button class="del" data-del="${e.id}">x</button></span></div>
+      <span class="mut">📅 ${fmt(e.date)}${e.place ? ' · 📍 ' + esc(e.place) : ''}${e.media ? ' · 📸 ' + e.media : ''}</span>${e.description ? `<p>${esc(e.description)}</p>` : ''}<div id="rs${e.id}"></div></li>`;
+    app.innerHTML = `<div class="grid"><div class="card"><h2>➕ Neues Event</h2>${evForm()}</div>
+    <div class="card"><h2>📅 Kommende Events</h2><ul>${events.filter(e => e.date >= now).reverse().map(item).join('') || '<li class="mut">Nichts geplant.</li>'}</ul></div></div>
+    <div class="card"><h2>🕰️ Vergangene Events</h2><ul>${events.filter(e => e.date < now).map(item).join('') || '<li class="mut">Noch keine.</li>'}</ul></div>`;
+    const bind = (f, id) => f.onsubmit = async ev => { ev.preventDefault(); await api('events' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body: formData(f) }); route(); };
+    bind($('#evf'));
+    app.querySelectorAll('[data-inv]').forEach(b => b.onclick = async () => { const link = location.origin + '/e/' + b.dataset.inv;
+      try { await navigator.clipboard.writeText(link); b.textContent = '✅ Kopiert'; } catch { prompt('Einladungslink:', link); } });
+    app.querySelectorAll('[data-rs]').forEach(b => b.onclick = async () => { const l = await api(`events/${b.dataset.rs}/rsvps`), ev = events.find(x => x.id == b.dataset.rs);
+      $('#rs' + b.dataset.rs).innerHTML = `<ul>${l.map(r => `<li class="${r.status}">${r.status === 'ja' ? '👍' : '👎'} ${esc(r.name)}${r.comment ? ' – ' + esc(r.comment) : ''}</li>`).join('') || '<li class="mut">Noch keine Antworten.</li>'}</ul>
+      <button class="sec" data-newinv="${ev.id}">♻️ Neuen Link erzeugen (alter wird ungültig)</button>`;
+      $(`[data-newinv="${ev.id}"]`).onclick = async () => { if (confirm('Alten Einladungslink ungültig machen?')) { await api(`events/${ev.id}/invite`, { method: 'POST' }); route(); } }; });
+    app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const ev = events.find(x => x.id == b.dataset.edit), box = $('#rs' + ev.id);
+      box.innerHTML = evForm(ev); bind(box.querySelector('form'), ev.id); });
+    app.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (confirm('Event löschen? Zu- und Absagen gehen verloren.')) { await api('events/' + b.dataset.del, { method: 'DELETE' }); route(); } });
+  },
+  async dart() {
+    const [rank, games] = await Promise.all([api('ranking'), api('games')]), dart = games.filter(g => g.game === 'Dart');
+    const tbl = l => `<table><tr><th>#</th><th>Name</th><th>Siege</th><th>Spiele</th><th>Quote</th><th>Serie</th><th>Form</th></tr>${l.map((r, i) => `<tr><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${esc(r.name)}</td><td>${r.wins}</td><td>${r.games}</td><td>${r.quote} %</td>
+      <td>${r.streak > 0 ? '🔥 ' + r.streak + ' S' : r.streak < 0 ? -r.streak + ' N' : '–'}</td><td>${r.form.map(f => f === 'S' ? '🟢' : '🔴').join('')}</td></tr>`).join('')}</table>`;
+    app.innerHTML = `<div class="card"><h2>🏆 Ewige Dart-Rangliste</h2>${rank.some(r => r.member) ? tbl(rank.filter(r => r.member)) : '<p class="mut">Noch keine Spiele eingetragen.</p>'}
+    ${rank.some(r => !r.member) ? `<h3 class="mut">Gäste</h3>${tbl(rank.filter(r => !r.member))}` : ''}</div>
+    <div class="grid"><div class="card"><h2>➕ Dartspiel eintragen</h2>${gameForm('Dart')}</div>
+    <div class="card"><h2>🎯 Letzte Spiele</h2><ul>${dart.slice(0, 30).map(gameItem).join('') || '<li class="mut">Noch keine.</li>'}</ul></div></div>`;
+    bindGame();
+  },
+  async spiele() {
+    const games = (await api('games')).filter(g => g.game !== 'Dart');
+    app.innerHTML = `<div class="grid"><div class="card"><h2>➕ Ergebnis eintragen</h2>${gameForm()}</div>
+    <div class="card"><h2>🎱 Billard, Kegeln, Kicker</h2><ul>${games.map(gameItem).join('') || '<li class="mut">Noch keine.</li>'}</ul></div></div>`;
+    bindGame();
+  },
+  async medien() {
+    const [media, events] = await Promise.all([api('media'), api('events')]);
+    const groups = [...events.filter(e => media.some(m => m.event_id === e.id)).map(e => [ICON[e.category] + ' ' + e.title + ' · ' + fmtD(e.date), media.filter(m => m.event_id === e.id)]), ['🗂️ Ohne Event', media.filter(m => !m.event_id)]].filter(g => g[1].length);
+    app.innerHTML = `<div class="card"><h2>⬆️ Hochladen</h2><form id="uf"><input type="file" name="f" multiple required accept="image/*,video/mp4,video/quicktime,video/webm,application/pdf">
+    <select name="event"><option value="">– ohne Event –</option>${events.map(e => `<option value="${e.id}">${ICON[e.category]} ${esc(e.title)} (${fmtD(e.date)})</option>`).join('')}</select>
+    <button>Hochladen</button><span id="up" class="mut"></span></form></div>
+    ${groups.map(([t, l]) => `<div class="card"><h2>${esc(t)}</h2><div class="gal">${l.map(mediaTile).join('')}</div></div>`).join('') || '<div class="card mut">Noch keine Dateien.</div>'}`;
+    $('#uf').onsubmit = async e => { e.preventDefault(); const files = [...e.target.f.files], ev = e.target.event.value;
+      for (const [i, f] of files.entries()) { $('#up').textContent = `⏳ ${i + 1}/${files.length}: ${f.name}`;
+        await api(`media?name=${encodeURIComponent(f.name)}&event=${ev}`, { method: 'PUT', body: f, headers: { 'Content-Type': 'application/octet-stream' } }); }
+      route(); };
+  },
+  async posts() {
+    const posts = await api('posts'), ideas = posts.filter(p => p.type === 'idee').sort((a, b) => b.votes - a.votes), news = posts.filter(p => p.type === 'news');
+    const item = p => `<li><div class="row"><b>${esc(p.title)}</b><span class="form-actions">${p.type === 'idee' ? `<button class="${p.voted ? '' : 'sec'}" data-vote="${p.id}">👍 ${p.votes}</button>` : ''}<button class="del" data-dp="${p.id}">x</button></span></div>
+      ${p.text ? `<p>${esc(p.text).replace(/\n/g, '<br>')}</p>` : ''}<span class="mut">${esc(p.author || '')} · ${fmtD(p.created + 'Z')}</span></li>`;
+    app.innerHTML = `<div class="grid"><div class="card"><h2>✍️ Neuer Beitrag</h2><form id="pf"><select name="type"><option value="news">📰 Neuigkeit</option><option value="idee">💡 Idee fürs nächste Treffen</option></select>
+    <input name="title" placeholder="Titel" required maxlength="150"><textarea name="text" placeholder="Text (optional)" rows="3"></textarea><button>Veröffentlichen</button></form>
+    <h2 style="margin-top:1rem">💬 Eigener Spruch</h2><form id="qf"><input name="text" placeholder="Spruch für den Spruch des Tages" required maxlength="300"><button>Hinzufügen</button></form></div>
+    <div class="card"><h2>💡 Ideen</h2><ul>${ideas.map(item).join('') || '<li class="mut">Noch keine Ideen.</li>'}</ul></div></div>
+    <div class="card"><h2>📰 Neuigkeiten</h2><ul>${news.map(item).join('') || '<li class="mut">Noch keine Neuigkeiten.</li>'}</ul></div>`;
+    $('#pf').onsubmit = async e => { e.preventDefault(); await api('posts', { method: 'POST', body: formData(e.target) }); route(); };
+    $('#qf').onsubmit = async e => { e.preventDefault(); await api('quotes', { method: 'POST', body: formData(e.target) }); e.target.reset(); alert('✅ Spruch gespeichert'); };
+    app.querySelectorAll('[data-vote]').forEach(b => b.onclick = async () => { await api(`posts/${b.dataset.vote}/vote`, { method: 'POST' }); route(); });
+    app.querySelectorAll('[data-dp]').forEach(b => b.onclick = async () => { if (confirm('Beitrag löschen?')) { await api('posts/' + b.dataset.dp, { method: 'DELETE' }); route(); } });
+  },
+  konto() {
+    app.innerHTML = `<div class="card center"><h2>👤 ${esc(ME.name)} – Passwort ändern</h2><form id="cf"><input name="old" type="password" placeholder="Altes Passwort" required autocomplete="current-password">
+    <input name="password" type="password" placeholder="Neues Passwort (mind. 8 Zeichen)" minlength="8" required autocomplete="new-password"><button>Ändern</button></form></div>`;
+    $('#cf').onsubmit = async e => { e.preventDefault(); await api('me', { method: 'POST', body: formData(e.target) }); e.target.reset(); alert('✅ Passwort geändert'); };
+  },
+};
+function evForm(e = {}) {
+  return `<form ${e.id ? '' : 'id="evf"'}><select name="category">${ME.categories.map(c => `<option value="${c}" ${c === e.category ? 'selected' : ''}>${ICON[c]} ${c}</option>`).join('')}</select>
+  <input name="title" placeholder="Titel, z. B. KSC gegen Schalke" required maxlength="120" value="${esc(e.title)}"><input name="date" type="datetime-local" required value="${esc(e.date)}">
+  <input name="place" placeholder="Ort" maxlength="120" value="${esc(e.place)}"><textarea name="description" placeholder="Beschreibung, Treffpunkt, Kosten …" rows="3">${esc(e.description)}</textarea>
+  <button>${e.id ? 'Speichern' : 'Anlegen'}</button></form>`;
+}
+function gameForm(game) {
+  const today = new Date().toISOString().slice(0, 10);
+  return `<form id="gf">${game ? `<input type="hidden" name="game" value="${game}">` : `<select name="game">${ME.games.filter(g => g !== 'Dart').map(g => `<option>${g}</option>`).join('')}</select>`}
+  <input name="player1" list="ml" placeholder="Spieler 1" required value="${esc(ME.name)}"><input name="player2" list="ml" placeholder="Spieler 2 (Mitglied oder Gast)" required>
+  <datalist id="ml">${memberOpts()}</datalist><select name="winner" required><option value="">Sieger wählen …</option></select>
+  <input name="result" placeholder="Ergebnis, z. B. 3:1 Legs" maxlength="30"><input name="played" type="date" value="${today}"><button>Eintragen</button></form>`;
+}
+function bindGame() {
+  const f = $('#gf'), upd = () => { const a = f.player1.value.trim(), b = f.player2.value.trim(), w = f.winner.value;
+    f.winner.innerHTML = '<option value="">Sieger wählen …</option>' + [a, b].filter(Boolean).map(n => `<option ${n === w ? 'selected' : ''}>${esc(n)}</option>`).join(''); };
+  f.player1.oninput = f.player2.oninput = upd; upd();
+  f.onsubmit = async e => { e.preventDefault(); await api('games', { method: 'POST', body: formData(f) }); route(); };
+  app.querySelectorAll('[data-dg]').forEach(b => b.onclick = async () => { if (confirm('Spiel löschen?')) { await api('games/' + b.dataset.dg, { method: 'DELETE' }); route(); } });
+}
+const gameItem = g => `<li><div class="row"><span>${ICON[g.game]} <b>${esc(g.winner)}</b> schlägt ${esc(g.winner === g.player1 ? g.player2 : g.player1)} ${esc(g.result)}</span><button class="del" data-dg="${g.id}">x</button></div><span class="mut">${fmtD(g.played)}${g.author ? ' · eingetragen von ' + esc(g.author) : ''}</span></li>`;
+init();

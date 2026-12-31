@@ -1,22 +1,24 @@
-# Portainer-Stack für hAI.Maennergruppe
+# Portainer-Stack für hAI.Männerabend
 services:
-  maennergruppe:
-    image: ghcr.io/jbkunama1/hai.maennergruppe:latest
-    container_name: hai-maennergruppe
+  maennerabend:
+    image: ghcr.io/jbkunama1/hai.maennerabend:latest
+    container_name: hai-maennerabend
     restart: unless-stopped
     user: "1000:1000"
     read_only: true
     tmpfs: [/tmp]
-    mem_limit: 128m
+    mem_limit: 256m
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     environment:
-      ADMIN_TOKEN: ${ADMIN_TOKEN}
+      SETUP_TOKEN: ${SETUP_TOKEN}
+      MEMBERS: ${MEMBERS:-Line,Timo,Willi}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-200}
       SEED_DEMO: ${SEED_DEMO:-false}
     ports:
       - "${PORT:-8080}:8080"
     volumes:
-      - /opt/hai-maennergruppe/data:/data
+      - /opt/hai-maennerabend/data:/data
     labels:
       - com.centurylinklabs.watchtower.enable=true
     networks: [highfishNetwork]

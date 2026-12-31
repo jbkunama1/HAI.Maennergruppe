@@ -1,1 +1,1 @@
-{ "name": "hai-maennergruppe", "version": "0.1.0", "private": true, "description": "Übersichtsseite für die Männergruppe", "main": "server.js", "scripts": { "start": "node server.js" }, "license": "UNLICENSED" }
+{ "name": "hai-maennerabend", "version": "0.2.0", "private": true, "description": "Übersichtsseite für den Männerabend", "main": "server.js", "engines": { "node": ">=22.13" }, "scripts": { "start": "node server.js" }, "license": "UNLICENSED" }

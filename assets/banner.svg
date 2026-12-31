@@ -8,7 +8,7 @@
     <circle cx="1040" cy="90" r="70"/><circle cx="1040" cy="90" r="45" fill="#14181f"/><circle cx="1040" cy="90" r="20"/>
     <circle cx="140" cy="250" r="34"/><circle cx="215" cy="250" r="34" fill="#ff7a3d"/>
   </g>
-  <text x="600" y="140" text-anchor="middle" font-size="76" font-weight="800" fill="url(#gold)">hAI.Maennergruppe</text>
-  <text x="600" y="195" text-anchor="middle" font-size="30" fill="#e8ecf2">Spielstände · Neuigkeiten · Termine · Mitglieder</text>
+  <text x="600" y="140" text-anchor="middle" font-size="80" font-weight="800" fill="url(#gold)">hAI.Männerabend</text>
+  <text x="600" y="195" text-anchor="middle" font-size="30" fill="#e8ecf2">Events · Dart-Rangliste · Medien · Ideen</text>
   <g font-size="40" text-anchor="middle"><text x="450" y="265">🎯</text><text x="550" y="265">🎱</text><text x="650" y="265">⚽</text><text x="750" y="265">🍻</text></g>
 </svg>

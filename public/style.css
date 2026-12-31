@@ -1,8 +1,24 @@
-:root{--bg:#14181f;--card:#1f2530;--fg:#e8ecf2;--acc:#e0a526}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg)}
-header{display:flex;justify-content:space-between;align-items:center;padding:1rem 1.5rem;border-bottom:2px solid var(--acc)}
-h1{margin:0;color:var(--acc)}main{display:grid;gap:1rem;padding:1rem;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-section{background:var(--card);border-radius:12px;padding:1rem}ul{list-style:none;padding:0}li{padding:.4rem 0;border-bottom:1px solid #2c3442;display:flex;justify-content:space-between;gap:.5rem}
-form{display:none;flex-direction:column;gap:.4rem}body.admin form{display:flex}input,select,textarea,button{padding:.5rem;border-radius:6px;border:1px solid #3a4352;background:#11151b;color:var(--fg)}
-button{background:var(--acc);color:#111;border:0;cursor:pointer;font-weight:600}.del{background:#a33;color:#fff;padding:.1rem .5rem}
-.avatars li{justify-content:flex-start}.av{width:2rem;height:2rem;border-radius:50%;object-fit:cover;font-size:1.6rem}#ranking{font-size:.9rem;opacity:.85}
+:root{--bg:#14181f;--card:#1f2530;--card2:#262d3a;--fg:#e8ecf2;--mut:#9aa4b2;--gold:#e0a526;--or:#ff7a3d;--ok:#3fb27f;--no:#d9534f}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",sans-serif;background:linear-gradient(160deg,#14181f,#2a2140) fixed;color:var(--fg);min-height:100vh}
+a{color:var(--gold)}header{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between;align-items:center;padding:.8rem 1.2rem;border-bottom:2px solid var(--gold);background:#14181fcc;position:sticky;top:0;backdrop-filter:blur(6px);z-index:5}
+h1{margin:0;font-size:1.4rem;background:linear-gradient(90deg,var(--gold),var(--or));-webkit-background-clip:text;color:transparent}
+nav{display:flex;flex-wrap:wrap;gap:.3rem}nav button{background:var(--card);color:var(--fg);font-weight:500}nav button.on{background:var(--gold);color:#111}
+main{max-width:1100px;margin:auto;padding:1rem;display:grid;gap:1rem}
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.card{background:var(--card);border-radius:14px;padding:1rem;border-top:4px solid var(--gold)}.card:nth-child(2n){border-top-color:var(--or)}
+h2{margin:.2rem 0 .8rem;color:var(--gold);font-size:1.15rem}h3{margin:.2rem 0}
+ul{list-style:none;padding:0;margin:0}li{padding:.55rem 0;border-bottom:1px solid #2c3442}
+.row{display:flex;justify-content:space-between;gap:.5rem;align-items:center;flex-wrap:wrap}
+.mut{color:var(--mut);font-size:.88rem}.big{font-size:1.15rem}.quote{font-size:1.25rem;font-style:normal;line-height:1.5}
+form{display:grid;gap:.45rem}input,select,textarea,button{font:inherit;padding:.55rem .7rem;border-radius:8px;border:1px solid #3a4352;background:#11151b;color:var(--fg)}
+button{background:var(--gold);color:#111;border:0;cursor:pointer;font-weight:600}button.sec{background:var(--card2);color:var(--fg)}button.del{background:var(--no);color:#fff;padding:.2rem .55rem}
+.tag{display:inline-block;padding:.1rem .5rem;border-radius:99px;background:var(--card2);font-size:.82rem}
+.ja{color:var(--ok)}.nein{color:var(--no)}
+table{width:100%;border-collapse:collapse}th,td{padding:.45rem;text-align:left;border-bottom:1px solid #2c3442}th{color:var(--gold);font-size:.9rem}
+.gal{display:grid;gap:.5rem;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.gal figure{margin:0;background:var(--card2);border-radius:10px;overflow:hidden;position:relative}
+.gal img,.gal video{width:100%;height:150px;object-fit:cover;display:block;cursor:pointer}.gal figcaption{padding:.3rem .5rem;font-size:.8rem;display:flex;justify-content:space-between;gap:.3rem}
+.pdf{height:150px;display:flex;align-items:center;justify-content:center;font-size:3rem;text-decoration:none}
+.potd{width:100%;max-height:360px;object-fit:cover;border-radius:10px}
+.form{display:block}.form[hidden]{display:none}.center{max-width:420px;margin:3rem auto}
+#lightbox{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;z-index:9}#lightbox.on{display:flex}#lightbox img,#lightbox video{max-width:95vw;max-height:90vh}
+.form-form{margin-top:.8rem}.form-actions{display:flex;gap:.4rem;flex-wrap:wrap}

@@ -2,45 +2,48 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>hAI.Maennergruppe</title>
-<meta name="description" content="Übersichtsseite für die Männergruppe: Spielstände, Neuigkeiten, Termine und Mitglieder.">
+<title>hAI.Männerabend</title>
+<meta name="description" content="Private Seite für den Männerabend: Events mit Einladungslink, ewige Dart-Rangliste, Medien, Spruch und Bild des Tages.">
+<link rel="icon" href="assets/icon.svg">
 <style>
 :root{--bg:#14181f;--card:#1f2530;--fg:#e8ecf2;--mut:#9aa4b2;--gold:#e0a526;--or:#ff7a3d;--vio:#2a2140}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",sans-serif;background:linear-gradient(160deg,var(--bg),var(--vio));color:var(--fg);min-height:100vh}
-.wrap{max-width:1000px;margin:auto;padding:1.5rem}
-.banner{width:100%;border-radius:20px;box-shadow:0 10px 40px #0008}
-.badges{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;margin:1rem 0}
-.lead{text-align:center;font-size:1.2rem;margin:1rem 0 2rem}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",sans-serif;background:linear-gradient(160deg,var(--bg),var(--vio)) fixed;color:var(--fg);min-height:100vh}
+.wrap{max-width:1000px;margin:auto;padding:1.5rem}.banner{width:100%;border-radius:20px;box-shadow:0 10px 40px #0008}
+.badges{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;margin:1rem 0}.lead{text-align:center;font-size:1.2rem;margin:1rem 0 2rem;line-height:1.6}
 h2{color:var(--gold);border-bottom:2px solid var(--gold);padding-bottom:.3rem;margin-top:2.5rem}
 .grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-.card{background:var(--card);border-radius:14px;padding:1.2rem;border-top:4px solid var(--gold);transition:transform .2s}
-.card:hover{transform:translateY(-4px)}.card:nth-child(2n){border-top-color:var(--or)}
+.card{background:var(--card);border-radius:14px;padding:1.2rem;border-top:4px solid var(--gold);transition:transform .2s}.card:hover{transform:translateY(-4px)}.card:nth-child(2n){border-top-color:var(--or)}
 .card .i{font-size:2.2rem}.card h3{margin:.4rem 0}.card p{margin:0;color:var(--mut)}
-table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
-th,td{padding:.6rem .8rem;text-align:left;border-bottom:1px solid #2c3442}th{background:#2a3140;color:var(--gold)}
+.cats{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}.cats span{background:var(--card);padding:.5rem .9rem;border-radius:99px;font-size:1.05rem}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}th,td{padding:.6rem .8rem;text-align:left;border-bottom:1px solid #2c3442}th{background:#2a3140;color:var(--gold)}
 code,pre{background:#11151b;border-radius:6px;font-family:ui-monospace,monospace}code{padding:.1rem .35rem}pre{padding:1rem;overflow:auto}
 ol li{margin:.5rem 0}footer{text-align:center;color:var(--mut);margin:3rem 0 1rem}a{color:var(--gold)}
 </style>
 </head>
 <body><div class="wrap">
-<img class="banner" src="assets/banner.svg" alt="hAI.Maennergruppe">
+<img class="banner" src="assets/banner.svg" alt="hAI.Männerabend">
 <div class="badges">
-<img src="https://img.shields.io/badge/Version-0.1.0-e0a526?style=flat-square" alt="Version">
+<img src="https://img.shields.io/badge/Version-0.2.0-e0a526?style=flat-square" alt="Version">
 <img src="https://img.shields.io/badge/Node-22-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node 22">
+<img src="https://img.shields.io/badge/SQLite-eingebaut-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite">
 <img src="https://img.shields.io/badge/Docker-GHCR-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
 <img src="https://img.shields.io/badge/Portainer-Stack-13BEF9?style=flat-square&logo=portainer&logoColor=white" alt="Portainer">
-<img src="https://img.shields.io/badge/Sprache-Deutsch-ff7a3d?style=flat-square" alt="Deutsch">
 </div>
-<p class="lead">🍻 <b>Die Übersichtsseite für unsere Männergruppe</b> – Spielstände, Neuigkeiten, Termine und Mitglieder an einem Ort.</p>
+<p class="lead">🍻 <b>Die private Seite für unseren Männerabend</b> – Konzerte, KSC, Dart, Kneipe und alles dazwischen.<br>👥 Drei feste Mitglieder, Gäste kommen per Einladungslink dazu.</p>
+
+<h2>📅 Was wir machen</h2>
+<div class="cats"><span>🎸 Konzert</span><span>⚽ Sport / KSC</span><span>🎯 Dart</span><span>🍺 Kneipe</span><span>🎳 Kegeln</span><span>🚴 Radfahren</span><span>🎱 Billard</span><span>✨ Sonstiges</span></div>
 
 <h2>✨ Funktionen</h2>
 <div class="grid">
-<div class="card"><div class="i">🎯</div><h3>Spielstände</h3><p>Dart, Billard und Kicker mit Top 3 je Spiel.</p></div>
-<div class="card"><div class="i">📰</div><h3>Neuigkeiten</h3><p>Newsfeed mit Titel, Text und Datum.</p></div>
-<div class="card"><div class="i">📅</div><h3>Termine</h3><p>Events mit Datum und Ort, chronologisch.</p></div>
-<div class="card"><div class="i">👥</div><h3>Mitglieder</h3><p>Namen mit Avatar als Emoji oder Bild.</p></div>
-<div class="card"><div class="i">🔐</div><h3>Admin</h3><p>Eintragen und Löschen nur mit Token.</p></div>
-<div class="card"><div class="i">🧪</div><h3>Beispieldaten</h3><p>Optional per <code>SEED_DEMO=true</code>.</p></div>
+<div class="card"><div class="i">✉️</div><h3>Einladungslink</h3><p>Pro Event ein Link – Gäste sagen ohne Login zu oder ab.</p></div>
+<div class="card"><div class="i">🏆</div><h3>Ewige Dart-Rangliste</h3><p>Siege, Quote, Serie 🔥 und Form – über alle Jahre.</p></div>
+<div class="card"><div class="i">📸</div><h3>Medien</h3><p>Bilder, Videos und PDFs hochladen, Galerie pro Event.</p></div>
+<div class="card"><div class="i">🖼️</div><h3>Bild des Tages</h3><p>Täglich ein Bild aus euren Uploads.</p></div>
+<div class="card"><div class="i">💬</div><h3>Spruch des Tages</h3><p>Rund 100 Sprüche, eigene ergänzbar.</p></div>
+<div class="card"><div class="i">💡</div><h3>News &amp; Ideen</h3><p>Ideen fürs nächste Treffen mit 👍 abstimmen.</p></div>
+<div class="card"><div class="i">🎱</div><h3>Ergebnisse</h3><p>Billard, Kegeln und Kicker eintragen.</p></div>
+<div class="card"><div class="i">🔐</div><h3>Privat</h3><p>Eigenes Passwort je Mitglied, Dateien nur mit Login.</p></div>
 </div>
 
 <h2>🏗️ Ablauf</h2>
@@ -48,24 +51,26 @@ ol li{margin:.5rem 0}footer{text-align:center;color:var(--mut);margin:3rem 0 1re
 
 <h2>🚀 Deployment</h2>
 <ol>
-<li>📁 Host-Verzeichnis vorbereiten:<pre>mkdir -p /opt/hai-maennergruppe/data && chown 1000:1000 /opt/hai-maennergruppe/data</pre></li>
+<li>📁 Host-Verzeichnis anlegen:<pre>mkdir -p /opt/hai-maennerabend/data && chown -R 1000:1000 /opt/hai-maennerabend</pre></li>
 <li>🐳 Stack aus <code>docker-compose.yml</code> in Portainer anlegen.</li>
 <li>⚙️ Umgebungsvariablen setzen:</li>
 </ol>
 <table>
-<tr><th>Variable</th><th>Pflicht</th><th>Bedeutung</th></tr>
-<tr><td><code>ADMIN_TOKEN</code></td><td>✅ ja</td><td>Token für Schreibzugriff, verdeckt eintragen</td></tr>
-<tr><td><code>PORT</code></td><td>➖ nein</td><td>Host-Port, Standard 8080</td></tr>
-<tr><td><code>SEED_DEMO</code></td><td>➖ nein</td><td><code>true</code> lädt Beispieleinträge</td></tr>
+<tr><th>Variable</th><th>Pflicht</th><th>Standard</th><th>Bedeutung</th></tr>
+<tr><td><code>SETUP_TOKEN</code></td><td>✅ ja</td><td>–</td><td>Ersteinrichtung der Passwörter, verdeckt eintragen</td></tr>
+<tr><td><code>MEMBERS</code></td><td>➖ nein</td><td><code>Line,Timo,Willi</code></td><td>Mitglieder</td></tr>
+<tr><td><code>MAX_UPLOAD_MB</code></td><td>➖ nein</td><td><code>200</code></td><td>Maximale Dateigröße</td></tr>
+<tr><td><code>SEED_DEMO</code></td><td>➖ nein</td><td><code>false</code></td><td>Beispieleinträge laden</td></tr>
+<tr><td><code>PORT</code></td><td>➖ nein</td><td><code>8080</code></td><td>Host-Port</td></tr>
 </table>
 
 <h2>🛠️ Technik</h2>
 <div class="grid">
 <div class="card"><div class="i">🟢</div><h3>Node 22</h3><p>Ohne externe Abhängigkeiten.</p></div>
-<div class="card"><div class="i">💾</div><h3>JSON-Daten</h3><p>Gespeichert in <code>/data/db.json</code>.</p></div>
-<div class="card"><div class="i">❤️</div><h3>Healthcheck</h3><p><code>GET /health</code></p></div>
-<div class="card"><div class="i">🛡️</div><h3>Gehärtet</h3><p>UID 1000, read-only, 128 MB.</p></div>
+<div class="card"><div class="i">💾</div><h3>SQLite</h3><p>Eingebaut über <code>node:sqlite</code>.</p></div>
+<div class="card"><div class="i">🧪</div><h3>Container-Test</h3><p>Vollständiger Durchlauf vor jedem Image.</p></div>
+<div class="card"><div class="i">🛡️</div><h3>Gehärtet</h3><p>UID 1000, read-only, cap_drop ALL.</p></div>
 </div>
 
-<footer>Gebaut mit ❤️ und 🍺 · Image: <code>ghcr.io/jbkunama1/hai.maennergruppe:latest</code></footer>
+<footer>Gebaut mit ❤️, 🎯 und 🍺 · Image: <code>ghcr.io/jbkunama1/hai.maennerabend:latest</code><br>Nicht affiliiert mit dem Karlsruher SC</footer>
 </div></body></html>
