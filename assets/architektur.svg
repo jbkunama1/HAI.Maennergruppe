@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 200" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="18">
+  <rect width="1000" height="200" rx="16" fill="#14181f"/>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e0a526"/></marker></defs>
+  <g fill="#1f2530" stroke="#e0a526" stroke-width="2">
+    <rect x="30" y="60" width="180" height="80" rx="12"/><rect x="280" y="60" width="180" height="80" rx="12"/>
+    <rect x="530" y="60" width="200" height="80" rx="12"/><rect x="800" y="60" width="170" height="80" rx="12"/>
+  </g>
+  <g fill="#e8ecf2" text-anchor="middle">
+    <text x="120" y="95">📝 GitHub</text><text x="120" y="120" font-size="14" fill="#9aa4b2">Push auf main</text>
+    <text x="370" y="95">⚙️ Actions</text><text x="370" y="120" font-size="14" fill="#9aa4b2">Build + Gitleaks</text>
+    <text x="630" y="95">📦 GHCR</text><text x="630" y="120" font-size="14" fill="#9aa4b2">Image :latest</text>
+    <text x="885" y="95">🐳 Portainer</text><text x="885" y="120" font-size="14" fill="#9aa4b2">Watchtower-Update</text>
+  </g>
+  <g stroke="#e0a526" stroke-width="3" marker-end="url(#a)"><line x1="212" y1="100" x2="276" y2="100"/><line x1="462" y1="100" x2="526" y2="100"/><line x1="732" y1="100" x2="796" y2="100"/></g>
+</svg>

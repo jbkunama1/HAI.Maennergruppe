@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" font-family="Segoe UI,Helvetica,Arial,sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14181f"/><stop offset="1" stop-color="#2a2140"/></linearGradient>
+    <linearGradient id="gold" x1="0" x2="1"><stop offset="0" stop-color="#e0a526"/><stop offset="1" stop-color="#ff7a3d"/></linearGradient>
+  </defs>
+  <rect width="1200" height="320" rx="24" fill="url(#bg)"/>
+  <g opacity=".18" fill="#e0a526">
+    <circle cx="1040" cy="90" r="70"/><circle cx="1040" cy="90" r="45" fill="#14181f"/><circle cx="1040" cy="90" r="20"/>
+    <circle cx="140" cy="250" r="34"/><circle cx="215" cy="250" r="34" fill="#ff7a3d"/>
+  </g>
+  <text x="600" y="140" text-anchor="middle" font-size="76" font-weight="800" fill="url(#gold)">hAI.Maennergruppe</text>
+  <text x="600" y="195" text-anchor="middle" font-size="30" fill="#e8ecf2">Spielstände · Neuigkeiten · Termine · Mitglieder</text>
+  <g font-size="40" text-anchor="middle"><text x="450" y="265">🎯</text><text x="550" y="265">🎱</text><text x="650" y="265">⚽</text><text x="750" y="265">🍻</text></g>
+</svg>

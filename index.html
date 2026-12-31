@@ -1,4 +1,71 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>hAI.Maennergruppe</title>
-<style>body{font-family:system-ui;background:#14181f;color:#e8ecf2;max-width:720px;margin:auto;padding:2rem}h1{color:#e0a526}code{background:#1f2530;padding:.1rem .3rem;border-radius:4px}</style></head>
-<body><h1>hAI.Maennergruppe</h1><p>Einfache Übersichtsseite für die Männergruppe: Spielstände (Dart, Billard, Kicker), Newsfeed, Termine und Avatar-Verwaltung.</p>
-<ul><li>Selbst gehostet als Docker-Container</li><li>Image: <code>ghcr.io/jbkunama1/hai.maennergruppe:latest</code></li><li>Lesen öffentlich, Schreiben nur mit Admin-Token</li></ul></body></html>
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>hAI.Maennergruppe</title>
+<meta name="description" content="Übersichtsseite für die Männergruppe: Spielstände, Neuigkeiten, Termine und Mitglieder.">
+<style>
+:root{--bg:#14181f;--card:#1f2530;--fg:#e8ecf2;--mut:#9aa4b2;--gold:#e0a526;--or:#ff7a3d;--vio:#2a2140}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",sans-serif;background:linear-gradient(160deg,var(--bg),var(--vio));color:var(--fg);min-height:100vh}
+.wrap{max-width:1000px;margin:auto;padding:1.5rem}
+.banner{width:100%;border-radius:20px;box-shadow:0 10px 40px #0008}
+.badges{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;margin:1rem 0}
+.lead{text-align:center;font-size:1.2rem;margin:1rem 0 2rem}
+h2{color:var(--gold);border-bottom:2px solid var(--gold);padding-bottom:.3rem;margin-top:2.5rem}
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.card{background:var(--card);border-radius:14px;padding:1.2rem;border-top:4px solid var(--gold);transition:transform .2s}
+.card:hover{transform:translateY(-4px)}.card:nth-child(2n){border-top-color:var(--or)}
+.card .i{font-size:2.2rem}.card h3{margin:.4rem 0}.card p{margin:0;color:var(--mut)}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{padding:.6rem .8rem;text-align:left;border-bottom:1px solid #2c3442}th{background:#2a3140;color:var(--gold)}
+code,pre{background:#11151b;border-radius:6px;font-family:ui-monospace,monospace}code{padding:.1rem .35rem}pre{padding:1rem;overflow:auto}
+ol li{margin:.5rem 0}footer{text-align:center;color:var(--mut);margin:3rem 0 1rem}a{color:var(--gold)}
+</style>
+</head>
+<body><div class="wrap">
+<img class="banner" src="assets/banner.svg" alt="hAI.Maennergruppe">
+<div class="badges">
+<img src="https://img.shields.io/badge/Version-0.1.0-e0a526?style=flat-square" alt="Version">
+<img src="https://img.shields.io/badge/Node-22-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node 22">
+<img src="https://img.shields.io/badge/Docker-GHCR-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
+<img src="https://img.shields.io/badge/Portainer-Stack-13BEF9?style=flat-square&logo=portainer&logoColor=white" alt="Portainer">
+<img src="https://img.shields.io/badge/Sprache-Deutsch-ff7a3d?style=flat-square" alt="Deutsch">
+</div>
+<p class="lead">🍻 <b>Die Übersichtsseite für unsere Männergruppe</b> – Spielstände, Neuigkeiten, Termine und Mitglieder an einem Ort.</p>
+
+<h2>✨ Funktionen</h2>
+<div class="grid">
+<div class="card"><div class="i">🎯</div><h3>Spielstände</h3><p>Dart, Billard und Kicker mit Top 3 je Spiel.</p></div>
+<div class="card"><div class="i">📰</div><h3>Neuigkeiten</h3><p>Newsfeed mit Titel, Text und Datum.</p></div>
+<div class="card"><div class="i">📅</div><h3>Termine</h3><p>Events mit Datum und Ort, chronologisch.</p></div>
+<div class="card"><div class="i">👥</div><h3>Mitglieder</h3><p>Namen mit Avatar als Emoji oder Bild.</p></div>
+<div class="card"><div class="i">🔐</div><h3>Admin</h3><p>Eintragen und Löschen nur mit Token.</p></div>
+<div class="card"><div class="i">🧪</div><h3>Beispieldaten</h3><p>Optional per <code>SEED_DEMO=true</code>.</p></div>
+</div>
+
+<h2>🏗️ Ablauf</h2>
+<img class="banner" src="assets/architektur.svg" alt="GitHub → Actions → GHCR → Portainer">
+
+<h2>🚀 Deployment</h2>
+<ol>
+<li>📁 Host-Verzeichnis vorbereiten:<pre>mkdir -p /opt/hai-maennergruppe/data && chown 1000:1000 /opt/hai-maennergruppe/data</pre></li>
+<li>🐳 Stack aus <code>docker-compose.yml</code> in Portainer anlegen.</li>
+<li>⚙️ Umgebungsvariablen setzen:</li>
+</ol>
+<table>
+<tr><th>Variable</th><th>Pflicht</th><th>Bedeutung</th></tr>
+<tr><td><code>ADMIN_TOKEN</code></td><td>✅ ja</td><td>Token für Schreibzugriff, verdeckt eintragen</td></tr>
+<tr><td><code>PORT</code></td><td>➖ nein</td><td>Host-Port, Standard 8080</td></tr>
+<tr><td><code>SEED_DEMO</code></td><td>➖ nein</td><td><code>true</code> lädt Beispieleinträge</td></tr>
+</table>
+
+<h2>🛠️ Technik</h2>
+<div class="grid">
+<div class="card"><div class="i">🟢</div><h3>Node 22</h3><p>Ohne externe Abhängigkeiten.</p></div>
+<div class="card"><div class="i">💾</div><h3>JSON-Daten</h3><p>Gespeichert in <code>/data/db.json</code>.</p></div>
+<div class="card"><div class="i">❤️</div><h3>Healthcheck</h3><p><code>GET /health</code></p></div>
+<div class="card"><div class="i">🛡️</div><h3>Gehärtet</h3><p>UID 1000, read-only, 128 MB.</p></div>
+</div>
+
+<footer>Gebaut mit ❤️ und 🍺 · Image: <code>ghcr.io/jbkunama1/hai.maennergruppe:latest</code></footer>
+</div></body></html>
