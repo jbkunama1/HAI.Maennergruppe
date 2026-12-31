@@ -10,7 +10,7 @@ a{color:var(--gold)}
 header{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between;align-items:center;padding:.7rem 1.2rem;padding-top:max(.7rem,env(safe-area-inset-top));border-bottom:2px solid var(--gold);background:color-mix(in srgb,var(--bg) 85%,transparent);position:sticky;top:0;backdrop-filter:blur(8px);z-index:5}
 h1{margin:0;font-size:1.35rem;background:linear-gradient(90deg,var(--gold),var(--or));-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
 .hdr-right{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
-nav{display:flex;flex-wrap:wrap;gap:.3rem;max-width:1100px;margin:.8rem auto 0;padding:0 1rem}nav[hidden]{display:none}nav button{background:var(--card);color:var(--fg);font-weight:500}nav button.on{background:var(--gold);color:var(--btn)}
+nav{display:flex;flex-wrap:wrap;gap:.3rem;max-width:1100px;margin:.8rem auto 0;padding:0 1rem}nav[hidden]{display:none}nav button .ic{margin-right:.3rem}nav button{background:var(--card);color:var(--fg);font-weight:500}nav button.on{background:var(--gold);color:var(--btn)}
 main{max-width:1100px;margin:auto;padding:1rem;display:grid;gap:1rem}
 .grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
 .card{background:var(--card);border-radius:14px;padding:1rem;border-top:4px solid var(--gold);min-width:0;box-shadow:0 4px 18px #0002}.card:nth-child(2n){border-top-color:var(--or)}
@@ -45,7 +45,7 @@ table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:.45re
     background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-top:2px solid var(--gold);scrollbar-width:none}
   nav#nav::-webkit-scrollbar{display:none}
   nav#nav button{flex:1 0 auto;min-width:64px;display:flex;flex-direction:column;align-items:center;gap:.1rem;font-size:.72rem;padding:.35rem .4rem;background:transparent;border-radius:10px}
-  nav#nav button .ic{font-size:1.35rem}nav#nav button.on{background:var(--gold);color:var(--btn)}
+  nav#nav button .ic{font-size:1.35rem;margin:0}nav#nav button.on{background:var(--gold);color:var(--btn)}
   .row{align-items:flex-start}.row .form-actions{width:100%}.row .form-actions button{flex:1}
   .gal{grid-template-columns:repeat(2,1fr)}.gal img,.gal video,.pdf{height:120px}
   .quote{font-size:1.1rem}.potd{max-height:260px}.center{margin:1rem auto}
