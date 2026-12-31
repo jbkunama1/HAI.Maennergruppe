@@ -14,14 +14,14 @@ jobs:
       - name: Container starten (read-only, UID 1000)
         run: |
           mkdir -p data && sudo chown 1000:1000 data
-          docker run -d --name t --read-only --tmpfs /tmp --cap-drop ALL -u 1000:1000 -p 8080:8080 \
+          docker run -d --name maennerabend-test --read-only --tmpfs /tmp --cap-drop ALL -u 1000:1000 -p 8080:8080 \
             -e SETUP_TOKEN=testtoken -e SEED_DEMO=true -e MAX_UPLOAD_MB=1 -v "$PWD/data:/data" maennerabend:test
           for i in $(seq 1 30); do curl -sf localhost:8080/health && break; sleep 1; done
-          docker logs t
+          docker logs maennerabend-test
       - name: Funktionstest
         run: |
           set -e; B=localhost:8080; J='Content-Type: application/json'
-          ok(){ echo "✅ $1"; }; fail(){ echo "❌ $1"; docker logs t; exit 1; }
+          ok(){ echo "✅ $1"; }; fail(){ echo "❌ $1"; docker logs maennerabend-test; exit 1; }
           check(){ [ "$2" = "$3" ] && ok "$1 ($2)" || fail "$1: erwartet $3, bekommen $2"; }
           check "Health" "$(curl -s -o /dev/null -w '%{http_code}' $B/health)" 200
           check "Startseite" "$(curl -s -o /dev/null -w '%{http_code}' $B/)" 200
@@ -53,6 +53,6 @@ jobs:
           curl -s $C $B/api/today | grep -q '"image":{"id"' && ok "Bild des Tages" || fail "Bild des Tages"
           check "Idee posten" "$(curl -s $C -o /dev/null -w '%{http_code}' -H "$J" -d '{"type":"idee","title":"Radtour"}' $B/api/posts)" 201
           check "Pfad-Traversal" "$(curl -s -o /dev/null -w '%{http_code}' --path-as-is $B/../server.js)" 404
-          docker restart t >/dev/null; for i in $(seq 1 30); do curl -sf $B/health >/dev/null && break; sleep 1; done
+          docker restart maennerabend-test >/dev/null; for i in $(seq 1 30); do curl -sf $B/health >/dev/null && break; sleep 1; done
           curl -s $C $B/api/ranking | grep -q '"Line"' && ok "Daten nach Neustart erhalten" || fail "Persistenz"
-          [ "$(docker inspect -f '{{.State.Health.Status}}' t)" != unhealthy ] && ok "Docker-Healthcheck" || fail "Healthcheck"
+          [ "$(docker inspect -f '{{.State.Health.Status}}' maennerabend-test)" != unhealthy ] && ok "Docker-Healthcheck" || fail "Healthcheck"
