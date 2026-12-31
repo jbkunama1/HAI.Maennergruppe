@@ -4,7 +4,7 @@
   <a href="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/test.yml"><img src="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/test.yml/badge.svg" alt="Container-Test"></a>
   <a href="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/docker.yml"><img src="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/docker.yml/badge.svg" alt="Docker"></a>
   <a href="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/secret-scan.yml"><img src="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/secret-scan.yml/badge.svg" alt="Secret-Scan"></a>
-  <img src="https://img.shields.io/badge/Version-0.2.0-e0a526?style=flat-square" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.3.0-e0a526?style=flat-square" alt="Version">
   <img src="https://img.shields.io/badge/Node-22-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node 22">
   <img src="https://img.shields.io/badge/SQLite-eingebaut-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite">
   <img src="https://img.shields.io/badge/Docker-GHCR-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
@@ -28,6 +28,9 @@
 | 🖼️ | **Bild des Tages** | Täglich ein Bild aus euren Uploads – für alle gleich |
 | 💬 | **Spruch des Tages** | ~100 Sprüche zu Freundschaft, Sport und Kneipe, eigene ergänzbar, ohne Internetzugriff |
 | 📰 | **News & Ideen** | Neuigkeiten posten, Ideen fürs nächste Treffen mit 👍 abstimmen |
+| 🚪 | **Seitenpasswort** | Gemeinsames Passwort vor der ganzen Seite, erst danach der persönliche Login |
+| 📱 | **Mobil** | Untere Navigationsleiste, große Tasten, zum Startbildschirm hinzufügbar |
+| 🎨 | **Themes** | 🌙 Dunkel Gold · 💙 KSC Blau · 🍺 Kneipe · 🏟️ Stadion · ☀️ Hell |
 | 🔐 | **Login** | Eigenes Passwort je Mitglied (scrypt), Sitzung 30 Tage, Sperre nach 10 Fehlversuchen |
 
 ## 🏗️ Ablauf
@@ -47,13 +50,15 @@ Bei jedem Push startet der **Container-Test** (read-only, UID 1000, kompletter F
 
 | Variable | Pflicht | Standard | Bedeutung |
 |---|---|---|---|
+| `SITE_PASSWORD` | ✅ ja | – | Seitenpasswort: alle brauchen es, um überhaupt auf die Seite zu kommen. Verdeckt eintragen |
+| `INVITE_WITHOUT_SITE_PASSWORD` | ➖ nein | `true` | Gäste öffnen Einladungslinks ohne Seitenpasswort und sehen nur dieses Event |
 | `SETUP_TOKEN` | ✅ ja | – | Token für die Ersteinrichtung der Passwörter, verdeckt eintragen |
 | `MEMBERS` | ➖ nein | `Line,Timo,Willi` | Mitglieder, kommagetrennt |
 | `MAX_UPLOAD_MB` | ➖ nein | `200` | Maximale Dateigröße pro Upload |
 | `SEED_DEMO` | ➖ nein | `false` | `true` lädt Beispieleinträge beim ersten Start |
 | `PORT` | ➖ nein | `8075` | Host-Port |
 
-4. 🔑 Jedes Mitglied öffnet einmal `/setup`, wählt seinen Namen und legt mit dem Setup-Token sein Passwort fest.
+4. 🔑 Jedes Mitglied gibt einmal das Seitenpasswort ein, öffnet dann `/setup`, wählt seinen Namen und legt mit dem Setup-Token sein Passwort fest.
 5. 🌍 Für Einladungslinks muss die Seite von außen erreichbar sein (z. B. Cloudflare-Tunnel). Gäste sehen nur `/e/<link>`.
 
 ### 📥 Vorhandene Medien übernehmen

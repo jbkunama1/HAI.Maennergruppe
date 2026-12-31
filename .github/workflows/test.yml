@@ -11,11 +11,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Image bauen
         run: docker build -t maennerabend:test .
+      - name: Start ohne Seitenpasswort muss scheitern
+        run: |
+          if docker run --rm -e SETUP_TOKEN=x maennerabend:test; then echo "❌ startet ohne SITE_PASSWORD"; exit 1; else echo "✅ Start ohne SITE_PASSWORD verweigert"; fi
       - name: Container starten (read-only, UID 1000)
         run: |
           mkdir -p data && sudo chown 1000:1000 data
           docker run -d --name maennerabend-test --read-only --tmpfs /tmp --cap-drop ALL -u 1000:1000 -p 8080:8080 \
-            -e SETUP_TOKEN=testtoken -e SEED_DEMO=true -e MAX_UPLOAD_MB=1 -v "$PWD/data:/data" maennerabend:test
+            -e SITE_PASSWORD=sitepw -e SETUP_TOKEN=testtoken -e SEED_DEMO=true -e MAX_UPLOAD_MB=1 -v "$PWD/data:/data" maennerabend:test
           for i in $(seq 1 30); do curl -sf localhost:8080/health && break; sleep 1; done
           docker logs maennerabend-test
       - name: Funktionstest
@@ -23,36 +26,71 @@ jobs:
           set -e; B=localhost:8080; J='Content-Type: application/json'
           ok(){ echo "✅ $1"; }; fail(){ echo "❌ $1"; docker logs maennerabend-test; exit 1; }
           check(){ [ "$2" = "$3" ] && ok "$1 ($2)" || fail "$1: erwartet $3, bekommen $2"; }
-          check "Health" "$(curl -s -o /dev/null -w '%{http_code}' $B/health)" 200
-          check "Startseite" "$(curl -s -o /dev/null -w '%{http_code}' $B/)" 200
-          check "API ohne Login gesperrt" "$(curl -s -o /dev/null -w '%{http_code}' $B/api/events)" 401
-          check "Setup mit falschem Token" "$(curl -s -o /dev/null -w '%{http_code}' -H "$J" -d '{"token":"x","name":"Line","password":"geheim123"}' $B/api/setup)" 403
-          check "Setup Line" "$(curl -s -o /dev/null -w '%{http_code}' -H "$J" -d '{"token":"testtoken","name":"Line","password":"geheim123"}' $B/api/setup)" 200
-          check "Setup doppelt" "$(curl -s -o /dev/null -w '%{http_code}' -H "$J" -d '{"token":"testtoken","name":"Line","password":"anders123"}' $B/api/setup)" 409
-          check "Login falsch" "$(curl -s -o /dev/null -w '%{http_code}' -H "$J" -d '{"name":"Line","password":"falsch"}' $B/api/login)" 401
-          check "Login" "$(curl -s -c c.txt -o /dev/null -w '%{http_code}' -H "$J" -d '{"name":"Line","password":"geheim123"}' $B/api/login)" 200
-          C="-b c.txt"
+          code(){ curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          check "Health" "$(code $B/health)" 200
+          check "Startseite ohne Seitenpasswort leitet um" "$(code $B/)" 302
+          check "Setup-Seite ohne Seitenpasswort leitet um" "$(code $B/setup)" 302
+          check "API ohne Seitenpasswort gesperrt" "$(code $B/api/setup)" 403
+          check "Datei ohne Seitenpasswort gesperrt" "$(code $B/file/1)" 403
+          check "Gate-Seite offen" "$(code $B/gate)" 200
+          check "Seitenpasswort falsch" "$(code -H "$J" -d '{"password":"falsch"}' $B/api/gate)" 401
+          check "Seitenpasswort richtig" "$(code -c c.txt -H "$J" -d '{"password":"sitepw"}' $B/api/gate)" 200
+          C="-b c.txt -c c.txt"
+          check "Startseite mit Seitenpasswort" "$(code $C $B/)" 200
+          check "API ohne Login gesperrt" "$(code $C $B/api/events)" 401
+          check "Setup mit falschem Token" "$(code $C -H "$J" -d '{"token":"x","name":"Line","password":"geheim123"}' $B/api/setup)" 403
+          check "Setup Line" "$(code $C -H "$J" -d '{"token":"testtoken","name":"Line","password":"geheim123"}' $B/api/setup)" 200
+          check "Setup doppelt" "$(code $C -H "$J" -d '{"token":"testtoken","name":"Line","password":"anders123"}' $B/api/setup)" 409
+          check "Login falsch" "$(code $C -H "$J" -d '{"name":"Line","password":"falsch"}' $B/api/login)" 401
+          check "Login" "$(code $C -H "$J" -d '{"name":"Line","password":"geheim123"}' $B/api/login)" 200
           curl -s $C $B/api/me | grep -q '"Willi"' && ok "Mitglieder Line, Timo, Willi" || fail "Mitglieder"
           curl -s $C $B/api/today | grep -q '"quote":"..*"' && ok "Spruch des Tages" || fail "Spruch"
-          check "Event anlegen" "$(curl -s $C -o /dev/null -w '%{http_code}' -H "$J" -d '{"title":"Konzert","category":"Konzert","date":"2027-03-01T20:00","place":"Tollhaus"}' $B/api/events)" 201
+          check "Event anlegen" "$(code $C -H "$J" -d '{"title":"Konzert","category":"Konzert","date":"2027-03-01T20:00","place":"Tollhaus"}' $B/api/events)" 201
           INV=$(curl -s $C $B/api/events | grep -o '"invite":"[^"]*"' | head -1 | cut -d'"' -f4)
-          check "Einladungsseite" "$(curl -s -o /dev/null -w '%{http_code}' $B/e/$INV)" 200
-          check "Einladung lesen ohne Login" "$(curl -s -o /dev/null -w '%{http_code}' $B/api/invite/$INV)" 200
-          check "Gast sagt zu" "$(curl -s -o /dev/null -w '%{http_code}' -H "$J" -d '{"name":"Gast Peter","status":"ja"}' $B/api/invite/$INV)" 200
-          check "Ungültiger Link" "$(curl -s -o /dev/null -w '%{http_code}' $B/api/invite/falsch)" 404
-          check "Dartspiel" "$(curl -s $C -o /dev/null -w '%{http_code}' -H "$J" -d '{"game":"Dart","player1":"Line","player2":"Gast Peter","winner":"Line","result":"3:0"}' $B/api/games)" 201
+          check "Einladungsseite ohne Seitenpasswort" "$(code $B/e/$INV)" 200
+          check "Einladung lesen ohne Seitenpasswort" "$(code $B/api/invite/$INV)" 200
+          check "Gast sagt zu" "$(code -H "$J" -d '{"name":"Gast Peter","status":"ja"}' $B/api/invite/$INV)" 200
+          check "Ungültiger Link" "$(code $B/api/invite/falsch)" 404
+          check "Gast kommt nicht an andere Daten" "$(code $B/api/events)" 403
+          check "Dartspiel" "$(code $C -H "$J" -d '{"game":"Dart","player1":"Line","player2":"Gast Peter","winner":"Line","result":"3:0"}' $B/api/games)" 201
           curl -s $C $B/api/ranking | grep -q '"name":"Line","member":true' && ok "Ewige Rangliste" || fail "Rangliste"
           printf '\xff\xd8\xff\xe0testbild' > bild.jpg
-          check "Bild hochladen" "$(curl -s $C -o /dev/null -w '%{http_code}' -X PUT --data-binary @bild.jpg "$B/api/media?name=bild.jpg")" 201
-          check "Falscher Dateityp" "$(curl -s $C -o /dev/null -w '%{http_code}' -X PUT --data-binary @bild.jpg "$B/api/media?name=x.exe")" 415
+          check "Bild hochladen" "$(code $C -X PUT --data-binary @bild.jpg "$B/api/media?name=bild.jpg")" 201
+          check "Falscher Dateityp" "$(code $C -X PUT --data-binary @bild.jpg "$B/api/media?name=x.exe")" 415
           head -c 2000000 /dev/zero > gross.pdf
-          check "Zu große Datei" "$(curl -s $C -o /dev/null -w '%{http_code}' -X PUT --data-binary @gross.pdf "$B/api/media?name=gross.pdf")" 413
-          check "Datei ohne Login gesperrt" "$(curl -s -o /dev/null -w '%{http_code}' $B/file/1)" 401
-          check "Datei mit Login" "$(curl -s $C -o /dev/null -w '%{http_code}' $B/file/1)" 200
-          check "Video-Range" "$(curl -s $C -o /dev/null -w '%{http_code}' -H 'Range: bytes=0-3' $B/file/1)" 206
+          check "Zu große Datei" "$(code $C -X PUT --data-binary @gross.pdf "$B/api/media?name=gross.pdf")" 413
+          check "Datei mit Seitenpasswort, ohne Login" "$(code -b "gate=$(grep gate c.txt | awk '{print $7}')" $B/file/1)" 401
+          check "Datei mit Login" "$(code $C $B/file/1)" 200
+          check "Video-Range" "$(code $C -H 'Range: bytes=0-3' $B/file/1)" 206
           curl -s $C $B/api/today | grep -q '"image":{"id"' && ok "Bild des Tages" || fail "Bild des Tages"
-          check "Idee posten" "$(curl -s $C -o /dev/null -w '%{http_code}' -H "$J" -d '{"type":"idee","title":"Radtour"}' $B/api/posts)" 201
-          check "Pfad-Traversal" "$(curl -s -o /dev/null -w '%{http_code}' --path-as-is $B/../server.js)" 404
+          check "Idee posten" "$(code $C -H "$J" -d '{"type":"idee","title":"Radtour"}' $B/api/posts)" 201
+          check "Pfad-Traversal" "$(code $C --path-as-is $B/../server.js)" 404
           docker restart maennerabend-test >/dev/null; for i in $(seq 1 30); do curl -sf $B/health >/dev/null && break; sleep 1; done
-          curl -s $C $B/api/ranking | grep -q '"Line"' && ok "Daten nach Neustart erhalten" || fail "Persistenz"
+          curl -s $C $B/api/ranking | grep -q '"Line"' && ok "Daten und Anmeldung nach Neustart erhalten" || fail "Persistenz"
           [ "$(docker inspect -f '{{.State.Health.Status}}' maennerabend-test)" != unhealthy ] && ok "Docker-Healthcheck" || fail "Healthcheck"
+      - name: Screenshots (Handy und Desktop, alle Themes)
+        run: |
+          mkdir -p shots && cd shots && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.49.1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          cat > shot.js <<'JS'
+          const { chromium } = require('playwright');
+          (async () => {
+            const b = await chromium.launch(), B = 'http://localhost:8080';
+            const ctxs = { handy: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, desktop: { viewport: { width: 1280, height: 900 } } };
+            for (const [dev, opt] of Object.entries(ctxs)) {
+              const c = await b.newContext(opt), p = await c.newPage();
+              await p.goto(B + '/'); await p.screenshot({ path: `${dev}-0-gate.png` });
+              await p.fill('input[name=password]', 'sitepw'); await p.click('button'); await p.waitForLoadState('networkidle');
+              await p.fill('input[name=name]', 'Line'); await p.fill('input[name=password]', 'geheim123'); await p.click('#lf button'); await p.waitForTimeout(800);
+              const themes = dev === 'handy' ? ['gold', 'ksc', 'kneipe', 'stadion', 'hell'] : ['gold', 'hell'];
+              for (const t of themes) { await p.evaluate(t => setTheme(t), t);
+                for (const v of ['start', 'events', 'dart', 'medien', 'posts']) { await p.goto(B + '/#' + v); await p.waitForTimeout(700); await p.screenshot({ path: `${dev}-${t}-${v}.png`, fullPage: true }); } }
+              const inv = await p.evaluate(async () => (await (await fetch('/api/events')).json())[0].invite);
+              const g = await (await b.newContext(opt)).newPage(); await g.goto(B + '/e/' + inv); await g.waitForTimeout(700); await g.screenshot({ path: `${dev}-gast-einladung.png`, fullPage: true });
+            }
+            await b.close();
+          })().catch(e => { console.error(e); process.exit(1); });
+          JS
+          node shot.js && ls *.png | wc -l
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots, path: shots/*.png, retention-days: 7 }

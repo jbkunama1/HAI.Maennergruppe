@@ -11,7 +11,9 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     environment:
+      SITE_PASSWORD: ${SITE_PASSWORD}
       SETUP_TOKEN: ${SETUP_TOKEN}
+      INVITE_WITHOUT_SITE_PASSWORD: ${INVITE_WITHOUT_SITE_PASSWORD:-true}
       MEMBERS: ${MEMBERS:-Line,Timo,Willi}
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-200}
       SEED_DEMO: ${SEED_DEMO:-false}

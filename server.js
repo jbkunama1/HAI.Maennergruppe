@@ -12,6 +12,10 @@ const MEMBERS = (process.env.MEMBERS || 'Line,Timo,Willi').split(',').map(s => s
 const MAX_UPLOAD = (+process.env.MAX_UPLOAD_MB || 200) * 1024 * 1024;
 const SEED = process.env.SEED_DEMO === 'true';
 const SESSION_DAYS = 30;
+const SITE_PASSWORD = process.env.SITE_PASSWORD || '';
+const INVITE_OPEN = process.env.INVITE_WITHOUT_SITE_PASSWORD !== 'false';
+if (!SITE_PASSWORD) { console.error('SITE_PASSWORD fehlt – ohne Seitenpasswort startet hAI.Männerabend nicht.'); process.exit(1); }
+const GATE = require('crypto').createHmac('sha256', SITE_PASSWORD).update('hai-maennerabend-gate-v1').digest('base64url');
 
 fs.mkdirSync(MEDIA, { recursive: true });
 const db = new DatabaseSync(path.join(DATA, 'maennerabend.db'));
@@ -203,6 +207,22 @@ http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x'), parts = url.pathname.split('/');
     if (url.pathname === '/health') { one('SELECT 1 x'); return json(res, 200, { status: 'ok' }); }
+    // Seitenpasswort: schützt die ganze Seite
+    const PUBLIC = ['/gate', '/style.css', '/theme.js', '/icon.svg', '/manifest.webmanifest'];
+    if (url.pathname === '/api/gate' && req.method === 'POST') {
+      const ip = req.socket.remoteAddress, f = login_fail.get('g' + ip) || { n: 0, t: 0 };
+      if (f.n >= 10 && Date.now() - f.t < 15 * 60e3) return err(res, 429, 'Zu viele Versuche, bitte später erneut');
+      const b = await body(req);
+      if (!safeEq(String(b.password || ''), SITE_PASSWORD)) { login_fail.set('g' + ip, { n: f.n + 1, t: Date.now() }); return err(res, 401, 'Seitenpasswort falsch'); }
+      login_fail.delete('g' + ip);
+      return json(res, 200, { ok: true }, { 'Set-Cookie': `gate=${GATE}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${90 * 86400}${secure(req)}` });
+    }
+    const isInvite = parts[1] === 'e' || (parts[1] === 'api' && parts[2] === 'invite') || url.pathname === '/invite.js';
+    if (!PUBLIC.includes(url.pathname) && !(INVITE_OPEN && isInvite) && !safeEq(cookies(req).gate || '', GATE)) {
+      if (parts[1] === 'api' || parts[1] === 'file') return err(res, 403, 'Seitenpasswort nötig');
+      res.writeHead(302, { Location: '/gate?next=' + encodeURIComponent(url.pathname + url.search), ...HDR }); return res.end();
+    }
+    if (url.pathname === '/gate') { fs.readFile(path.join(__dirname, 'public', 'gate.html'), (e, d) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...HDR }); res.end(d); }); return; }
     if (parts[1] === 'api') return await api(req, res, parts, url);
     if (parts[1] === 'file' && parts[2]) return sendMedia(req, res, parts[2]);
     let p = url.pathname === '/' ? '/index.html' : url.pathname;

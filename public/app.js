@@ -22,8 +22,8 @@ async function init() {
   try { ME = await api('me'); } catch { return; }
   $('#who').innerHTML = `👋 ${esc(ME.name)} <button class="sec" id="lo">Abmelden</button>`;
   $('#lo').onclick = async () => { await api('logout', { method: 'POST' }); showLogin(); };
-  $('#nav').hidden = false; $('#nav').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button data-v="${k}">${v}</button>`).join('');
-  $('#nav').onclick = e => { if (e.target.dataset.v) location.hash = e.target.dataset.v; };
+  $('#nav').hidden = false; $('#nav').innerHTML = Object.entries(VIEWS).map(([k, v]) => { const [ic, ...t] = v.split(" "); return `<button data-v="${k}"><span class="ic">${ic}</span><span>${t.join(" ")}</span></button>`; }).join('');
+  $('#nav').onclick = e => { const b = e.target.closest("button"); if (b?.dataset.v) location.hash = b.dataset.v; };
   route();
 }
 window.onhashchange = () => ME && route();
@@ -76,8 +76,8 @@ const R = {
   },
   async dart() {
     const [rank, games] = await Promise.all([api('ranking'), api('games')]), dart = games.filter(g => g.game === 'Dart');
-    const tbl = l => `<table><tr><th>#</th><th>Name</th><th>Siege</th><th>Spiele</th><th>Quote</th><th>Serie</th><th>Form</th></tr>${l.map((r, i) => `<tr><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${esc(r.name)}</td><td>${r.wins}</td><td>${r.games}</td><td>${r.quote} %</td>
-      <td>${r.streak > 0 ? '🔥 ' + r.streak + ' S' : r.streak < 0 ? -r.streak + ' N' : '–'}</td><td>${r.form.map(f => f === 'S' ? '🟢' : '🔴').join('')}</td></tr>`).join('')}</table>`;
+    const tbl = l => `<div class="tw"><table><tr><th>#</th><th>Name</th><th>Siege</th><th>Spiele</th><th>Quote</th><th>Serie</th><th>Form</th></tr>${l.map((r, i) => `<tr><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${esc(r.name)}</td><td>${r.wins}</td><td>${r.games}</td><td>${r.quote} %</td>
+      <td>${r.streak > 0 ? '🔥 ' + r.streak + ' S' : r.streak < 0 ? -r.streak + ' N' : '–'}</td><td>${r.form.map(f => f === 'S' ? '🟢' : '🔴').join('')}</td></tr>`).join('')}</table></div>`;
     app.innerHTML = `<div class="card"><h2>🏆 Ewige Dart-Rangliste</h2>${rank.some(r => r.member) ? tbl(rank.filter(r => r.member)) : '<p class="mut">Noch keine Spiele eingetragen.</p>'}
     ${rank.some(r => !r.member) ? `<h3 class="mut">Gäste</h3>${tbl(rank.filter(r => !r.member))}` : ''}</div>
     <div class="grid"><div class="card"><h2>➕ Dartspiel eintragen</h2>${gameForm('Dart')}</div>
