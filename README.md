@@ -51,7 +51,7 @@ Bei jedem Push startet der **Container-Test** (read-only, UID 1000, kompletter F
 | `MEMBERS` | ➖ nein | `Line,Timo,Willi` | Mitglieder, kommagetrennt |
 | `MAX_UPLOAD_MB` | ➖ nein | `200` | Maximale Dateigröße pro Upload |
 | `SEED_DEMO` | ➖ nein | `false` | `true` lädt Beispieleinträge beim ersten Start |
-| `PORT` | ➖ nein | `8080` | Host-Port |
+| `PORT` | ➖ nein | `8075` | Host-Port |
 
 4. 🔑 Jedes Mitglied öffnet einmal `/setup`, wählt seinen Namen und legt mit dem Setup-Token sein Passwort fest.
 5. 🌍 Für Einladungslinks muss die Seite von außen erreichbar sein (z. B. Cloudflare-Tunnel). Gäste sehen nur `/e/<link>`.

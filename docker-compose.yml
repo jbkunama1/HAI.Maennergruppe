@@ -16,7 +16,7 @@ services:
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-200}
       SEED_DEMO: ${SEED_DEMO:-false}
     ports:
-      - "${PORT:-8080}:8080"
+      - "${PORT:-8075}:8080"
     volumes:
       - /opt/hai-maennerabend/data:/data
     labels:
