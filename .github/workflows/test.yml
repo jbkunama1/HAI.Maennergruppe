@@ -54,7 +54,7 @@ jobs:
           check "Gast kommt nicht an andere Daten" "$(code $B/api/events)" 403
           check "Dartspiel" "$(code $C -H "$J" -d '{"game":"Dart","player1":"Line","player2":"Gast Peter","winner":"Line","result":"3:0"}' $B/api/games)" 201
           curl -s $C $B/api/ranking | grep -q '"name":"Line","member":true' && ok "Ewige Rangliste" || fail "Rangliste"
-          printf '\xff\xd8\xff\xe0testbild' > bild.jpg
+          (convert -size 1200x800 plasma:orange-darkred bild.jpg || printf '\xff\xd8\xff\xe0testbild' > bild.jpg)
           check "Bild hochladen" "$(code $C -X PUT --data-binary @bild.jpg "$B/api/media?name=bild.jpg")" 201
           check "Falscher Dateityp" "$(code $C -X PUT --data-binary @bild.jpg "$B/api/media?name=x.exe")" 415
           head -c 2000000 /dev/zero > gross.pdf

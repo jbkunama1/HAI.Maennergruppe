@@ -12,7 +12,7 @@ let ME = null;
 const VIEWS = { start: '🏠 Start', events: '📅 Events', dart: '🎯 Dart', spiele: '🎱 Ergebnisse', medien: '📸 Medien', posts: '📰 News & Ideen', konto: '👤 Konto' };
 
 function showLogin() {
-  ME = null; $('#nav').hidden = true; $('#who').textContent = '';
+  ME = null; $('#nav').hidden = true; $('#bgt').hidden = true; $('#bgimg').classList.remove('on'); document.body.classList.remove('has-bg'); $('#who').textContent = '';
   app.innerHTML = `<div class="card center"><h2>🔐 Anmelden</h2><form id="lf"><input name="name" placeholder="Name" required autocomplete="username">
   <input name="password" type="password" placeholder="Passwort" required autocomplete="current-password"><button>Anmelden</button></form>
   <p class="mut">Noch kein Passwort? <a href="/setup">Ersteinrichtung</a></p></div>`;
@@ -24,6 +24,7 @@ async function init() {
   $('#lo').onclick = async () => { await api('logout', { method: 'POST' }); showLogin(); };
   $('#nav').hidden = false; $('#nav').innerHTML = Object.entries(VIEWS).map(([k, v]) => { const [ic, ...t] = v.split(" "); return `<button data-v="${k}"><span class="ic">${ic}</span><span>${t.join(" ")}</span></button>`; }).join('');
   $('#nav').onclick = e => { const b = e.target.closest("button"); if (b?.dataset.v) location.hash = b.dataset.v; };
+  setBackground();
   route();
 }
 window.onhashchange = () => ME && route();
@@ -144,3 +145,14 @@ function bindGame() {
 }
 const gameItem = g => `<li><div class="row"><span>${ICON[g.game]} <b>${esc(g.winner)}</b> schlägt ${esc(g.winner === g.player1 ? g.player2 : g.player1)} ${esc(g.result)}</span><button class="del" data-dg="${g.id}">x</button></div><span class="mut">${fmtD(g.played)}${g.author ? ' · eingetragen von ' + esc(g.author) : ''}</span></li>`;
 init();
+
+// Hintergrund: Bild des Tages unscharf hinter der Seite
+async function setBackground() {
+  const el = $('#bgimg'), btn = $('#bgt'), on = localStorage.getItem('bg') !== 'aus';
+  btn.hidden = false; btn.style.opacity = on ? 1 : .5;
+  btn.onclick = () => { localStorage.setItem('bg', on ? 'aus' : 'an'); setBackground(); };
+  if (!on) { el.classList.remove('on'); document.body.classList.remove('has-bg'); return; }
+  try { const t = await api('today'); if (!t.image) return;
+    const img = new Image(); img.onload = () => { el.style.backgroundImage = `url(/file/${t.image.id})`; el.classList.add('on'); document.body.classList.add('has-bg'); };
+    img.src = '/file/' + t.image.id; } catch {}
+}

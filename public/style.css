@@ -50,3 +50,14 @@ table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:.45re
   .gal{grid-template-columns:repeat(2,1fr)}.gal img,.gal video,.pdf{height:120px}
   .quote{font-size:1.1rem}.potd{max-height:260px}.center{margin:1rem auto}
 }
+
+/* Hintergrundbild: Bild des Tages, unscharf */
+#bgimg{position:fixed;inset:-40px;z-index:-1;background:center/cover no-repeat;filter:blur(var(--blur,16px)) brightness(var(--dim,.45)) saturate(1.1);opacity:0;transition:opacity .8s;pointer-events:none}
+#bgimg.on{opacity:1}
+body.has-bg{background:transparent}
+body.has-bg::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(160deg,color-mix(in srgb,var(--bg) 55%,transparent),color-mix(in srgb,var(--bg2) 45%,transparent));pointer-events:none}
+body.has-bg .card{background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(6px)}
+[data-theme=hell] #bgimg{--dim:.95;--blur:20px}
+[data-theme=hell] body.has-bg::before{background:linear-gradient(160deg,color-mix(in srgb,var(--bg) 70%,transparent),color-mix(in srgb,var(--bg2) 60%,transparent))}
+.bgtoggle{min-height:36px;padding:.25rem .6rem;font-size:14px}
+@media (max-width:720px){#bgimg{--blur:12px}}
