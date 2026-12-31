@@ -1,0 +1,24 @@
+{
+  "members": [
+    { "id": "m1", "name": "Thomas", "avatar": "🎯", "created": "2026-12-01T18:00:00Z" },
+    { "id": "m2", "name": "Markus", "avatar": "🎱", "created": "2026-12-01T18:00:00Z" },
+    { "id": "m3", "name": "Stefan", "avatar": "⚽", "created": "2026-12-01T18:00:00Z" },
+    { "id": "m4", "name": "Jürgen", "avatar": "🍺", "created": "2026-12-01T18:00:00Z" }
+  ],
+  "scores": [
+    { "id": "s1", "game": "Dart", "winner": "Thomas", "loser": "Markus", "result": "3:1", "created": "2026-12-12T20:15:00Z" },
+    { "id": "s2", "game": "Dart", "winner": "Thomas", "loser": "Stefan", "result": "3:2", "created": "2026-12-12T20:45:00Z" },
+    { "id": "s3", "game": "Billard", "winner": "Markus", "loser": "Jürgen", "result": "5:3", "created": "2026-12-12T21:10:00Z" },
+    { "id": "s4", "game": "Kicker", "winner": "Stefan", "loser": "Jürgen", "result": "10:7", "created": "2026-12-12T21:30:00Z" },
+    { "id": "s5", "game": "Kicker", "winner": "Jürgen", "loser": "Thomas", "result": "10:8", "created": "2026-12-12T21:50:00Z" }
+  ],
+  "news": [
+    { "id": "n1", "title": "Willkommen auf der neuen Seite", "text": "Hier stehen ab sofort Spielstände, Termine und Neuigkeiten der Männergruppe.", "created": "2026-12-20T10:00:00Z" },
+    { "id": "n2", "title": "Neue Dartscheibe", "text": "Die neue Steeldart-Scheibe hängt im Vereinsraum. Bitte nach dem Spielen die Pfeile zurücklegen.", "created": "2026-12-15T19:00:00Z" }
+  ],
+  "events": [
+    { "id": "e1", "title": "Spieleabend", "date": "2027-01-09T19:00", "place": "Vereinsraum", "created": "2026-12-20T10:00:00Z" },
+    { "id": "e2", "title": "Dart-Turnier", "date": "2027-01-23T18:30", "place": "Vereinsraum", "created": "2026-12-20T10:00:00Z" },
+    { "id": "e3", "title": "Kickerturnier mit Grillen", "date": "2027-02-06T17:00", "place": "Garten bei Thomas", "created": "2026-12-20T10:00:00Z" }
+  ]
+}

@@ -31,6 +31,7 @@ Lesen ist offen, Eintragen und Löschen nur mit Admin-Token (Button „Admin“)
 |---|---|---|
 | `ADMIN_TOKEN` | ja | Token für Schreibzugriff, verdeckt eintragen |
 | `PORT` | nein | Host-Port, Standard `8080` |
+| `SEED_DEMO` | nein | `true` lädt Beispieleinträge aus `seed.json`, solange noch keine Daten existieren |
 
 3. Host-Verzeichnis vorbereiten: `mkdir -p /opt/hai-maennergruppe/data && chown 1000:1000 /opt/hai-maennergruppe/data`
 
