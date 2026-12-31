@@ -1,0 +1,24 @@
+# Portainer-Stack für hAI.Maennergruppe
+services:
+  maennergruppe:
+    image: ghcr.io/jbkunama1/hai.maennergruppe:latest
+    container_name: hai-maennergruppe
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 128m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      ADMIN_TOKEN: ${ADMIN_TOKEN}
+    ports:
+      - "${PORT:-8080}:8080"
+    volumes:
+      - /opt/hai-maennergruppe/data:/data
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+    networks: [highfishNetwork]
+networks:
+  highfishNetwork:
+    external: true
