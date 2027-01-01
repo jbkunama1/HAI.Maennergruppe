@@ -66,3 +66,4 @@ body.has-bg .card{background:color-mix(in srgb,var(--card) 82%,transparent);back
 .vote{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}.vote button{min-height:40px}button.no{background:var(--no);color:#fff}
 .links a{margin-right:.2rem;overflow-wrap:anywhere}label.mut{display:grid;gap:.25rem}
 .vote>span{width:100%}.vote button{flex:1}
+form>*,label>*{min-width:0}form input,form select,form textarea{width:100%}input[type=file]{font-size:14px;padding:.4rem}input[type=checkbox]{width:auto}
