@@ -33,9 +33,9 @@ const formBody = f => { const d = fd(f); d.invite_open = f.invite_open.checked; 
 async function show() {
   const [groups, set] = await Promise.all([api('groups'), api('settings')]);
   $('#who').innerHTML = `<button class="sec" id="lo">Abmelden</button>`; $('#lo').onclick = async () => { await api('logout', { method: 'POST' }); login(); };
-  app.innerHTML = `<div class="card"><h2>🏘️ Gruppen</h2><div class="tw"><table><tr><th>Gruppe</th><th>Adresse</th><th>👥</th><th>📅</th><th>🎯</th><th>📸</th><th></th></tr>
-    ${groups.map(g => `<tr><td>${esc(g.emoji)} <b>${esc(g.name)}</b></td><td><a href="/${esc(g.slug)}/" target="_blank">/${esc(g.slug)}/</a></td>
-    <td>${g.counts.members}</td><td>${g.counts.events}</td><td>${g.counts.games}</td><td>${g.counts.media}</td><td><button class="sec" data-open="${g.id}">⚙️ Verwalten</button></td></tr>`).join('')}</table></div>
+  app.innerHTML = `<div class="card"><h2>🏘️ Gruppen</h2><div class="tw"><table><tr><th></th><th>Gruppe</th><th>Adresse</th><th>👥</th><th>📅</th><th>🎯</th><th>📸</th></tr>
+    ${groups.map(g => `<tr><td><button class="sec" data-open="${g.id}" title="Verwalten">⚙️</button></td><td>${esc(g.emoji)} <b>${esc(g.name)}</b></td><td><a href="/${esc(g.slug)}/" target="_blank">/${esc(g.slug)}/</a></td>
+    <td>${g.counts.members}</td><td>${g.counts.events}</td><td>${g.counts.games}</td><td>${g.counts.media}</td></tr>`).join('')}</table></div>
     <form id="sf" class="row" style="margin-top:.8rem"><label class="mut" style="flex:1">Startseite „/“ leitet weiter zu<select name="default_group"><option value="">– keine (neutrale Seite) –</option>
     ${groups.map(g => `<option value="${esc(g.slug)}" ${g.slug === set.default_group ? 'selected' : ''}>/${esc(g.slug)}/</option>`).join('')}</select></label><button>Speichern</button></form></div>
     <div id="detail"></div>
