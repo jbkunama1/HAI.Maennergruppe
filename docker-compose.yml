@@ -17,6 +17,7 @@ services:
       MEMBERS: ${MEMBERS:-Line,Timo,Willi}
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-200}
       SEED_DEMO: ${SEED_DEMO:-false}
+      DB_BACKUP_KEEP: ${DB_BACKUP_KEEP:-7}
     ports:
       - "${PORT:-8075}:8080"
     volumes:

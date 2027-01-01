@@ -1,10 +1,11 @@
+| `DB_BACKUP_KEEP` | ➖ nein | `7` | Anzahl täglicher Datenbank-Sicherungen |
 <p align="center"><img src="assets/banner.svg" alt="hAI.Männerabend" width="100%"></p>
 
 <p align="center">
   <a href="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/test.yml"><img src="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/test.yml/badge.svg" alt="Container-Test"></a>
   <a href="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/docker.yml"><img src="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/docker.yml/badge.svg" alt="Docker"></a>
   <a href="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/secret-scan.yml"><img src="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/secret-scan.yml/badge.svg" alt="Secret-Scan"></a>
-  <img src="https://img.shields.io/badge/Version-0.3.1-e0a526?style=flat-square" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.3.2-e0a526?style=flat-square" alt="Version">
   <img src="https://img.shields.io/badge/Node-22-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node 22">
   <img src="https://img.shields.io/badge/SQLite-eingebaut-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite">
   <img src="https://img.shields.io/badge/Docker-GHCR-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
@@ -25,6 +26,7 @@
 | 🏆 | **Ewige Dart-Rangliste** | Siege, Spiele, Quote, Serie 🔥 und Form der letzten 5 Spiele – über alle Jahre, Gäste getrennt |
 | 🎱 | **Weitere Ergebnisse** | Billard, Kegeln, Kicker |
 | 📸 | **Medien** | Bilder, Videos und PDFs hochladen, pro Event als Galerie, Videos mit Vorspulen |
+| 📆 | **Kalender** | Jedes Event als .ics für Handy- und PC-Kalender, auch für Gäste über den Einladungslink |
 | 🖼️ | **Bild des Tages** | Täglich ein Bild aus euren Uploads – für alle gleich |
 | 💬 | **Spruch des Tages** | ~100 Sprüche zu Freundschaft, Sport und Kneipe, eigene ergänzbar, ohne Internetzugriff |
 | 📰 | **News & Ideen** | Neuigkeiten posten, Ideen fürs nächste Treffen mit 👍 abstimmen |
@@ -60,6 +62,12 @@ Bei jedem Push startet der **Container-Test** (read-only, UID 1000, kompletter F
 
 4. 🔑 Jedes Mitglied gibt einmal das Seitenpasswort ein, öffnet dann `/setup`, wählt seinen Namen und legt mit dem Setup-Token sein Passwort fest.
 5. 🌍 Für Einladungslinks muss die Seite von außen erreichbar sein (z. B. Cloudflare-Tunnel). Gäste sehen nur `/e/<link>`.
+
+### 💾 Backup
+
+- Die App legt täglich eine in sich stimmige Kopie der Datenbank unter `/opt/hai-maennerabend/data/backup/` ab (`VACUUM INTO`, die letzten 7, einstellbar über `DB_BACKUP_KEEP`).
+- hAI.BackupServer sichert den ganzen Ordner `/opt/hai-maennerabend/data` – Datenbank, Sicherungen und Medien. Ist der Host eingetragen, nimmt der Nachscan den Container automatisch auf. Das Image muss nicht mitgesichert werden (`save_image: false`, kommt aus GHCR).
+- Wiederherstellen: Stack stoppen, gewünschte Sicherung als `data/maennerabend.db` zurückkopieren, `-wal`/`-shm` löschen, Stack starten.
 
 ### 📥 Vorhandene Medien übernehmen
 

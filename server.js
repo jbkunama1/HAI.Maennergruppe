@@ -75,6 +75,30 @@ const GAMES = ['Dart', 'Billard', 'Kegeln', 'Kicker'];
 const dayIndex = n => { const d = new Date().toISOString().slice(0, 10); return n ? parseInt(crypto.createHash('sha256').update(d).digest('hex').slice(0, 8), 16) % n : 0; };
 const login_fail = new Map();
 
+// Kalender (.ics)
+const icsEsc = s => String(s || '').replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r?\n/g, '\\n');
+const icsDate = d => d.replace(/[-:]/g, '').slice(0, 13) + '00';
+function ics(res, e) {
+  const start = icsDate(e.date), endD = new Date(new Date(e.date).getTime() + 3 * 36e5), pad = n => String(n).padStart(2, '0');
+  const end = `${endD.getFullYear()}${pad(endD.getMonth() + 1)}${pad(endD.getDate())}T${pad(endD.getHours())}${pad(endD.getMinutes())}00`;
+  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//hAI//Maennerabend//DE', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+    `UID:event-${e.id}@hai-maennerabend`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+    `DTSTART;TZID=Europe/Berlin:${start}`, `DTEND;TZID=Europe/Berlin:${end}`, `SUMMARY:${icsEsc(e.title)}`,
+    e.place ? `LOCATION:${icsEsc(e.place)}` : '', e.description ? `DESCRIPTION:${icsEsc(e.description)}` : '',
+    'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n') + '\r\n';
+  res.writeHead(200, { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': `attachment; filename="maennerabend-${e.id}.ics"`, ...HDR }); res.end(body);
+}
+// Datenbank-Sicherung: täglich konsistente Kopie nach /data/backup (für hAI.BackupServer), 7 Stück
+const BACKUP_DIR = path.join(DATA, 'backup'), BACKUP_KEEP = +process.env.DB_BACKUP_KEEP || 7;
+function dbBackup() {
+  try { fs.mkdirSync(BACKUP_DIR, { recursive: true });
+    const f = path.join(BACKUP_DIR, `maennerabend-${new Date().toISOString().slice(0, 10)}.db`);
+    if (!fs.existsSync(f)) { db.exec(`VACUUM INTO '${f.replace(/'/g, "''")}'`); console.log('DB-Sicherung:', path.basename(f)); }
+    fs.readdirSync(BACKUP_DIR).filter(x => /^maennerabend-\d{4}-\d{2}-\d{2}\.db$/.test(x)).sort().reverse().slice(BACKUP_KEEP).forEach(x => fs.rmSync(path.join(BACKUP_DIR, x)));
+  } catch (e) { console.error('DB-Sicherung fehlgeschlagen:', e.message); }
+}
+dbBackup(); setInterval(dbBackup, 36e5).unref();
+
 function dartRanking() {
   const members = new Set(q('SELECT name FROM users').map(u => u.name));
   const games = q("SELECT * FROM games WHERE game='Dart' ORDER BY played, id");
@@ -115,6 +139,7 @@ async function api(req, res, parts, url) {
   if (r === 'invite' && id) {
     const e = one('SELECT id,title,category,date,place,description FROM events WHERE invite=?', id);
     if (!e) return err(res, 404, 'Einladung ungültig oder abgelaufen');
+    if (m === 'GET' && sub === 'ics') return ics(res, e);
     if (m === 'GET') return json(res, 200, { ...e, rsvps: q('SELECT name,status FROM rsvps WHERE event_id=? ORDER BY created', e.id) });
     if (m === 'POST') {
       const b = await body(req); const name = str(b.name, 60);
@@ -142,6 +167,7 @@ async function api(req, res, parts, url) {
   if (r === 'events') {
     if (m === 'GET' && !id) return json(res, 200, q(`SELECT e.*, u.name author, (SELECT count(*) FROM rsvps r WHERE r.event_id=e.id AND r.status='ja') yes,
       (SELECT count(*) FROM media x WHERE x.event_id=e.id) media FROM events e LEFT JOIN users u ON u.id=e.created_by ORDER BY e.date DESC`));
+    if (m === 'GET' && sub === 'ics') { const e = one('SELECT * FROM events WHERE id=?', +id); return e ? ics(res, e) : err(res, 404, 'Nicht gefunden'); }
     if (m === 'GET' && sub === 'rsvps') return json(res, 200, q('SELECT name,status,comment,created FROM rsvps WHERE event_id=? ORDER BY created', +id));
     if (m === 'POST' && id && sub === 'invite') { run('UPDATE events SET invite=? WHERE id=?', tok(), +id); return json(res, 200, one('SELECT invite FROM events WHERE id=?', +id)); }
     if (m === 'POST' || m === 'PUT') {

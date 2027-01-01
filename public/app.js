@@ -58,7 +58,7 @@ const R = {
   async events() {
     const events = await api('events'), now = new Date().toISOString().slice(0, 16);
     const item = e => `<li><div class="row"><span>${ICON[e.category]} <b>${esc(e.title)}</b> <span class="tag">${esc(e.category)}</span></span>
-      <span class="form-actions"><button class="sec" data-inv="${e.invite}">🔗 Link</button><button class="sec" data-rs="${e.id}">👥 ${e.yes}</button><button class="sec" data-edit="${e.id}">✏️</button><button class="del" data-del="${e.id}">x</button></span></div>
+      <span class="form-actions"><button class="sec" data-inv="${e.invite}">🔗 Link</button><a class="btnlink sec" href="/api/events/${e.id}/ics" title="In den Kalender">📆</a><button class="sec" data-rs="${e.id}">👥 ${e.yes}</button><button class="sec" data-edit="${e.id}">✏️</button><button class="del" data-del="${e.id}">x</button></span></div>
       <span class="mut">📅 ${fmt(e.date)}${e.place ? ' · 📍 ' + esc(e.place) : ''}${e.media ? ' · 📸 ' + e.media : ''}</span>${e.description ? `<p>${esc(e.description)}</p>` : ''}<div id="rs${e.id}"></div></li>`;
     app.innerHTML = `<div class="grid"><div class="card"><h2>➕ Neues Event</h2>${evForm()}</div>
     <div class="card"><h2>📅 Kommende Events</h2><ul>${events.filter(e => e.date >= now).reverse().map(item).join('') || '<li class="mut">Nichts geplant.</li>'}</ul></div></div>

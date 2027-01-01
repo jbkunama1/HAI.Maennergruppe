@@ -50,6 +50,8 @@ jobs:
           check "Einladungsseite ohne Seitenpasswort" "$(code $B/e/$INV)" 200
           check "Einladung lesen ohne Seitenpasswort" "$(code $B/api/invite/$INV)" 200
           check "Gast sagt zu" "$(code -H "$J" -d '{"name":"Gast Peter","status":"ja"}' $B/api/invite/$INV)" 200
+          curl -s $B/api/invite/$INV/ics | grep -q "BEGIN:VEVENT" && ok "Kalender für Gäste (.ics)" || fail "ICS Gast"
+          curl -s $C $B/api/events/1/ics | grep -q "SUMMARY:" && ok "Kalender für Mitglieder (.ics)" || fail "ICS Mitglied"
           check "Ungültiger Link" "$(code $B/api/invite/falsch)" 404
           check "Gast kommt nicht an andere Daten" "$(code $B/api/events)" 403
           check "Dartspiel" "$(code $C -H "$J" -d '{"game":"Dart","player1":"Line","player2":"Gast Peter","winner":"Line","result":"3:0"}' $B/api/games)" 201
@@ -67,6 +69,7 @@ jobs:
           check "Pfad-Traversal" "$(code $C --path-as-is $B/../server.js)" 404
           docker restart maennerabend-test >/dev/null; for i in $(seq 1 30); do curl -sf $B/health >/dev/null && break; sleep 1; done
           curl -s $C $B/api/ranking | grep -q '"Line"' && ok "Daten und Anmeldung nach Neustart erhalten" || fail "Persistenz"
+          ls data/backup/ | grep -q "maennerabend-.*\.db" && ok "Tägliche DB-Sicherung" || fail "DB-Sicherung"
           [ "$(docker inspect -f '{{.State.Health.Status}}' maennerabend-test)" != unhealthy ] && ok "Docker-Healthcheck" || fail "Healthcheck"
       - name: Screenshots (Handy und Desktop, alle Themes)
         run: |

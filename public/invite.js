@@ -7,6 +7,7 @@ async function load(){const r=await fetch('/api/invite/'+encodeURIComponent(t));
  const yes=e.rsvps.filter(x=>x.status==='ja');
  box.innerHTML=`<h2>${ICON[e.category]||'✨'} Du bist eingeladen!</h2><h3 class="big">${esc(e.title)}</h3>
  <p>📅 ${fmt(e.date)}${e.place?`<br>📍 ${esc(e.place)}`:''}</p>${e.description?`<p>${esc(e.description).replace(/\n/g,'<br>')}</p>`:''}
+ <p><a class="btnlink sec" href="/api/invite/${encodeURIComponent(t)}/ics">📆 In meinen Kalender</a></p>
  <p class="mut">✅ Zusagen: ${yes.length?yes.map(x=>esc(x.name)).join(', '):'noch keine'}</p>
  <form id="f"><input name="name" placeholder="Dein Name" required maxlength="60" value="${esc(localStorage.getItem('gastname')||'')}">
  <textarea name="comment" placeholder="Kommentar (optional)" maxlength="300"></textarea>
