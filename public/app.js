@@ -57,22 +57,37 @@ const R = {
   },
   async events() {
     const events = await api('events'), now = new Date().toISOString().slice(0, 16);
-    const item = e => `<li><div class="row"><span>${ICON[e.category]} <b>${esc(e.title)}</b> <span class="tag">${esc(e.category)}</span></span>
-      <span class="form-actions"><button class="sec" data-inv="${e.invite}">🔗 Link</button><a class="btnlink sec" href="/api/events/${e.id}/ics" title="In den Kalender">📆</a><button class="sec" data-rs="${e.id}">👥 ${e.yes}</button><button class="sec" data-edit="${e.id}">✏️</button><button class="del" data-del="${e.id}">x</button></span></div>
-      <span class="mut">📅 ${fmt(e.date)}${e.place ? ' · 📍 ' + esc(e.place) : ''}${e.media ? ' · 📸 ' + e.media : ''}</span>${e.description ? `<p>${esc(e.description)}</p>` : ''}<div id="rs${e.id}"></div></li>`;
+    const linkList = e => (e.links || '').split('\n').filter(Boolean).map(l => { let h = l; try { h = new URL(l).hostname.replace(/^www\./, ''); } catch {} return `<a href="${esc(l)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(h)}</a>`; }).join(' · ');
+    const item = e => `<li class="ev">${e.image_id ? `<img class="evimg" loading="lazy" src="/file/${e.image_id}" alt="" data-light="/file/${e.image_id}">` : ''}
+      <div class="row"><span>${ICON[e.category]} <b>${esc(e.title)}</b> <span class="tag">${esc(e.category)}</span></span></div>
+      <span class="mut">📅 ${fmt(e.date)}${e.place ? ' · 📍 ' + esc(e.place) : ''}${e.media ? ' · 📸 ' + e.media : ''}${e.author ? ' · von ' + esc(e.author) : ''}</span>
+      ${e.description ? `<p>${esc(e.description).replace(/\n/g, '<br>')}</p>` : ''}${e.links ? `<p class="links">${linkList(e)}</p>` : ''}
+      <div class="vote"><span class="mut">Bist du dabei?</span><button class="${e.mine === 'ja' ? '' : 'sec'}" data-rsvp="${e.id}" data-s="ja">👍 Dabei</button><button class="${e.mine === 'nein' ? 'no' : 'sec'}" data-rsvp="${e.id}" data-s="nein">👎 Nicht dabei</button></div>
+      <p class="mut">✅ ${e.yes ? esc(e.going) : 'Noch keine Zusagen'}</p>
+      <span class="form-actions"><button class="sec" data-inv="${e.invite}">🔗 Einladen</button><a class="btnlink sec" href="/api/events/${e.id}/ics" title="In den Kalender">📆</a><button class="sec" data-rs="${e.id}">👥 ${e.yes}</button><button class="sec" data-edit="${e.id}">✏️</button><button class="del" data-del="${e.id}">x</button></span>
+      <div id="rs${e.id}"></div></li>`;
     app.innerHTML = `<div class="grid"><div class="card"><h2>➕ Neues Event</h2>${evForm()}</div>
     <div class="card"><h2>📅 Kommende Events</h2><ul>${events.filter(e => e.date >= now).reverse().map(item).join('') || '<li class="mut">Nichts geplant.</li>'}</ul></div></div>
     <div class="card"><h2>🕰️ Vergangene Events</h2><ul>${events.filter(e => e.date < now).map(item).join('') || '<li class="mut">Noch keine.</li>'}</ul></div>`;
-    const bind = (f, id) => f.onsubmit = async ev => { ev.preventDefault(); await api('events' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body: formData(f) }); route(); };
+    const bind = (f, ev) => f.onsubmit = async x => { x.preventDefault(); const d = formData(f), file = f.bild.files[0]; delete d.bild;
+      d.image_id = f.nobild?.checked ? null : ev?.image_id || null; const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = '⏳ Speichern …';
+      try { let id = ev?.id;
+        if (id) await api('events/' + id, { method: 'PUT', body: d }); else id = (await api('events', { method: 'POST', body: d })).id;
+        if (file) { const m = await api(`media?name=${encodeURIComponent(file.name)}&event=${id}`, { method: 'PUT', body: file, headers: { 'Content-Type': 'application/octet-stream' } });
+          await api('events/' + id, { method: 'PUT', body: { ...d, image_id: m.id } }); }
+        route(); } catch { btn.disabled = false; btn.textContent = 'Erneut versuchen'; } };
     bind($('#evf'));
+    app.querySelectorAll('[data-rsvp]').forEach(b => b.onclick = async () => { const ev = events.find(x => x.id == b.dataset.rsvp);
+      if (ev.mine === b.dataset.s) await api(`events/${ev.id}/rsvp`, { method: 'DELETE' }); else await api(`events/${ev.id}/rsvp`, { method: 'POST', body: { status: b.dataset.s } }); route(); });
     app.querySelectorAll('[data-inv]').forEach(b => b.onclick = async () => { const link = location.origin + '/e/' + b.dataset.inv;
+      if (navigator.share) { try { await navigator.share({ title: 'Einladung', url: link }); return; } catch {} }
       try { await navigator.clipboard.writeText(link); b.textContent = '✅ Kopiert'; } catch { prompt('Einladungslink:', link); } });
     app.querySelectorAll('[data-rs]').forEach(b => b.onclick = async () => { const l = await api(`events/${b.dataset.rs}/rsvps`), ev = events.find(x => x.id == b.dataset.rs);
       $('#rs' + b.dataset.rs).innerHTML = `<ul>${l.map(r => `<li class="${r.status}">${r.status === 'ja' ? '👍' : '👎'} ${esc(r.name)}${r.comment ? ' – ' + esc(r.comment) : ''}</li>`).join('') || '<li class="mut">Noch keine Antworten.</li>'}</ul>
       <button class="sec" data-newinv="${ev.id}">♻️ Neuen Link erzeugen (alter wird ungültig)</button>`;
       $(`[data-newinv="${ev.id}"]`).onclick = async () => { if (confirm('Alten Einladungslink ungültig machen?')) { await api(`events/${ev.id}/invite`, { method: 'POST' }); route(); } }; });
     app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const ev = events.find(x => x.id == b.dataset.edit), box = $('#rs' + ev.id);
-      box.innerHTML = evForm(ev); bind(box.querySelector('form'), ev.id); });
+      box.innerHTML = evForm(ev); bind(box.querySelector('form'), ev); });
     app.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (confirm('Event löschen? Zu- und Absagen gehen verloren.')) { await api('events/' + b.dataset.del, { method: 'DELETE' }); route(); } });
   },
   async dart() {
@@ -125,8 +140,13 @@ const R = {
 };
 function evForm(e = {}) {
   return `<form ${e.id ? '' : 'id="evf"'}><select name="category">${ME.categories.map(c => `<option value="${c}" ${c === e.category ? 'selected' : ''}>${ICON[c]} ${c}</option>`).join('')}</select>
-  <input name="title" placeholder="Titel, z. B. KSC gegen Schalke" required maxlength="120" value="${esc(e.title)}"><input name="date" type="datetime-local" required value="${esc(e.date)}">
-  <input name="place" placeholder="Ort" maxlength="120" value="${esc(e.place)}"><textarea name="description" placeholder="Beschreibung, Treffpunkt, Kosten …" rows="3">${esc(e.description)}</textarea>
+  <input name="title" placeholder="Titel, z. B. KSC gegen Schalke" required maxlength="120" value="${esc(e.title)}">
+  <label class="mut">📅 Datum und Uhrzeit<input name="date" type="datetime-local" required value="${esc(e.date)}"></label>
+  <input name="place" placeholder="📍 Ort" maxlength="120" value="${esc(e.place)}">
+  <textarea name="description" placeholder="📝 Beschreibung, Treffpunkt, Kosten …" rows="3">${esc(e.description)}</textarea>
+  <textarea name="links" placeholder="🔗 Links, einer pro Zeile (Tickets, Spielplan, Karte …)" rows="2">${esc(e.links)}</textarea>
+  <label class="mut">🖼️ ${e.image_id ? 'Bild ersetzen' : 'Bild (optional)'}<input name="bild" type="file" accept="image/*"></label>
+  ${e.image_id ? '<label class="mut"><input type="checkbox" name="nobild" style="min-height:auto"> Bild entfernen</label>' : ''}
   <button>${e.id ? 'Speichern' : 'Anlegen'}</button></form>`;
 }
 function gameForm(game) {

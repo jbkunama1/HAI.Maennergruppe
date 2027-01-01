@@ -19,6 +19,7 @@ const GATE = require('crypto').createHmac('sha256', SITE_PASSWORD).update('hai-m
 
 fs.mkdirSync(MEDIA, { recursive: true });
 const db = new DatabaseSync(path.join(DATA, 'maennerabend.db'));
+const q = (sql, ...a) => db.prepare(sql).all(...a);
 db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL, pass TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
@@ -29,8 +30,11 @@ CREATE TABLE IF NOT EXISTS media(id INTEGER PRIMARY KEY, file TEXT NOT NULL, nam
 CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY, type TEXT NOT NULL CHECK(type IN ('news','idee')), title TEXT NOT NULL, text TEXT, created_by INTEGER REFERENCES users(id), created TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS votes(post_id INTEGER REFERENCES posts(id) ON DELETE CASCADE, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE, PRIMARY KEY(post_id,user_id));
 CREATE TABLE IF NOT EXISTS quotes(id INTEGER PRIMARY KEY, text TEXT NOT NULL UNIQUE, created_by INTEGER REFERENCES users(id));`);
+// Migrationen: neue Spalten für Events
+const evCols = q('PRAGMA table_info(events)').map(c => c.name);
+if (!evCols.includes('links')) db.exec('ALTER TABLE events ADD COLUMN links TEXT');
+if (!evCols.includes('image_id')) db.exec('ALTER TABLE events ADD COLUMN image_id INTEGER REFERENCES media(id) ON DELETE SET NULL');
 
-const q = (sql, ...a) => db.prepare(sql).all(...a);
 const one = (sql, ...a) => db.prepare(sql).get(...a);
 const run = (sql, ...a) => db.prepare(sql).run(...a);
 const tok = () => crypto.randomBytes(24).toString('base64url');
@@ -70,6 +74,7 @@ const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').
 const userOf = req => { const t = cookies(req).sid; if (!t) return null; return one('SELECT u.id,u.name FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>?', t, Date.now()) || null; };
 const secure = req => req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
 const str = (v, max = 500) => String(v ?? '').trim().slice(0, max);
+const links = v => String(v || '').split(/[\s,]+/).map(s => s.trim()).filter(s => /^https?:\/\/[^\s<>"]+$/i.test(s) && s.length <= 300).slice(0, 5).join('\n');
 const CATS = ['Konzert', 'Sport', 'Dart', 'Kneipe', 'Kegeln', 'Radfahren', 'Billard', 'Sonstiges'];
 const GAMES = ['Dart', 'Billard', 'Kegeln', 'Kicker'];
 const dayIndex = n => { const d = new Date().toISOString().slice(0, 10); return n ? parseInt(crypto.createHash('sha256').update(d).digest('hex').slice(0, 8), 16) % n : 0; };
@@ -137,10 +142,11 @@ async function api(req, res, parts, url) {
     }
   }
   if (r === 'invite' && id) {
-    const e = one('SELECT id,title,category,date,place,description FROM events WHERE invite=?', id);
+    const e = one('SELECT id,title,category,date,place,description,links,image_id FROM events WHERE invite=?', id);
     if (!e) return err(res, 404, 'Einladung ungültig oder abgelaufen');
     if (m === 'GET' && sub === 'ics') return ics(res, e);
-    if (m === 'GET') return json(res, 200, { ...e, rsvps: q('SELECT name,status FROM rsvps WHERE event_id=? ORDER BY created', e.id) });
+    if (m === 'GET' && sub === 'image') return e.image_id ? sendMedia(req, res, e.image_id, true) : err(res, 404, 'Kein Bild');
+    if (m === 'GET') return json(res, 200, { ...e, image: !!e.image_id, image_id: undefined, rsvps: q('SELECT name,status FROM rsvps WHERE event_id=? ORDER BY created', e.id) });
     if (m === 'POST') {
       const b = await body(req); const name = str(b.name, 60);
       if (!name || !['ja', 'nein'].includes(b.status)) return err(res, 400, 'Name und Zu- oder Absage nötig');
@@ -166,15 +172,24 @@ async function api(req, res, parts, url) {
     run('INSERT OR IGNORE INTO quotes(text,created_by) VALUES(?,?)', t, me.id); return json(res, 201, { ok: true }); }
   if (r === 'events') {
     if (m === 'GET' && !id) return json(res, 200, q(`SELECT e.*, u.name author, (SELECT count(*) FROM rsvps r WHERE r.event_id=e.id AND r.status='ja') yes,
-      (SELECT count(*) FROM media x WHERE x.event_id=e.id) media FROM events e LEFT JOIN users u ON u.id=e.created_by ORDER BY e.date DESC`));
+      (SELECT group_concat(name, ', ') FROM rsvps r WHERE r.event_id=e.id AND r.status='ja') going,
+      (SELECT status FROM rsvps r WHERE r.event_id=e.id AND r.name=?) mine,
+      (SELECT count(*) FROM media x WHERE x.event_id=e.id) media FROM events e LEFT JOIN users u ON u.id=e.created_by ORDER BY e.date DESC`, me.name));
     if (m === 'GET' && sub === 'ics') { const e = one('SELECT * FROM events WHERE id=?', +id); return e ? ics(res, e) : err(res, 404, 'Nicht gefunden'); }
     if (m === 'GET' && sub === 'rsvps') return json(res, 200, q('SELECT name,status,comment,created FROM rsvps WHERE event_id=? ORDER BY created', +id));
+    if (id && sub === 'rsvp') {
+      if (!one('SELECT 1 x FROM events WHERE id=?', +id)) return err(res, 404, 'Nicht gefunden');
+      if (m === 'DELETE') { run('DELETE FROM rsvps WHERE event_id=? AND name=?', +id, me.name); return json(res, 200, { ok: true }); }
+      const b = await body(req); if (!['ja', 'nein'].includes(b.status)) return err(res, 400, 'Zu- oder Absage nötig');
+      run('INSERT INTO rsvps(event_id,name,status,comment) VALUES(?,?,?,?) ON CONFLICT(event_id,name) DO UPDATE SET status=excluded.status, comment=excluded.comment, created=CURRENT_TIMESTAMP', +id, me.name, b.status, str(b.comment, 300));
+      return json(res, 200, { ok: true });
+    }
     if (m === 'POST' && id && sub === 'invite') { run('UPDATE events SET invite=? WHERE id=?', tok(), +id); return json(res, 200, one('SELECT invite FROM events WHERE id=?', +id)); }
     if (m === 'POST' || m === 'PUT') {
-      const b = await body(req); const v = [str(b.title, 120), CATS.includes(b.category) ? b.category : 'Sonstiges', str(b.date, 20), str(b.place, 120), str(b.description, 2000)];
+      const b = await body(req); const v = [str(b.title, 120), CATS.includes(b.category) ? b.category : 'Sonstiges', str(b.date, 20), str(b.place, 120), str(b.description, 2000), links(b.links), one("SELECT id FROM media WHERE id=? AND mime LIKE 'image/%'", +b.image_id || 0)?.id ?? null];
       if (!v[0] || !v[2]) return err(res, 400, 'Titel und Datum nötig');
-      if (m === 'PUT' && id) { run('UPDATE events SET title=?,category=?,date=?,place=?,description=? WHERE id=?', ...v, +id); return json(res, 200, { ok: true }); }
-      const x = run('INSERT INTO events(title,category,date,place,description,invite,created_by) VALUES(?,?,?,?,?,?,?)', ...v, tok(), me.id);
+      if (m === 'PUT' && id) { run('UPDATE events SET title=?,category=?,date=?,place=?,description=?,links=?,image_id=? WHERE id=?', ...v, +id); return json(res, 200, { ok: true }); }
+      const x = run('INSERT INTO events(title,category,date,place,description,links,image_id,invite,created_by) VALUES(?,?,?,?,?,?,?,?,?)', ...v, tok(), me.id);
       return json(res, 201, { id: Number(x.lastInsertRowid) });
     }
     if (m === 'DELETE' && id) { run('DELETE FROM events WHERE id=?', +id); return json(res, 204); }
@@ -216,8 +231,8 @@ async function api(req, res, parts, url) {
   return err(res, 404, 'Unbekannte Anfrage');
 }
 
-function sendMedia(req, res, id) {
-  if (!userOf(req)) return err(res, 401, 'Bitte anmelden');
+function sendMedia(req, res, id, open = false) {
+  if (!open && !userOf(req)) return err(res, 401, 'Bitte anmelden');
   const x = one('SELECT * FROM media WHERE id=?', +id); if (!x) return err(res, 404, 'Nicht gefunden');
   const f = path.join(MEDIA, x.file); let st; try { st = fs.statSync(f); } catch { return err(res, 404, 'Datei fehlt'); }
   const h = { 'Content-Type': x.mime, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=86400', ...HDR,

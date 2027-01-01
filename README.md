@@ -5,7 +5,7 @@
   <a href="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/test.yml"><img src="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/test.yml/badge.svg" alt="Container-Test"></a>
   <a href="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/docker.yml"><img src="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/docker.yml/badge.svg" alt="Docker"></a>
   <a href="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/secret-scan.yml"><img src="https://github.com/jbkunama1/hAI.Maennerabend/actions/workflows/secret-scan.yml/badge.svg" alt="Secret-Scan"></a>
-  <img src="https://img.shields.io/badge/Version-0.3.2-e0a526?style=flat-square" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.4.0-e0a526?style=flat-square" alt="Version">
   <img src="https://img.shields.io/badge/Node-22-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node 22">
   <img src="https://img.shields.io/badge/SQLite-eingebaut-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite">
   <img src="https://img.shields.io/badge/Docker-GHCR-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
@@ -21,7 +21,7 @@
 
 | | Bereich | Inhalt |
 |---|---|---|
-| 📅 | **Events** | 🎸 Konzert · ⚽ Sport/KSC · 🎯 Dart · 🍺 Kneipe · 🎳 Kegeln · 🚴 Radfahren · 🎱 Billard · ✨ Sonstiges |
+| 📅 | **Events** | Jedes Mitglied legt Events an: Datum, Uhrzeit, Ort, Beschreibung, bis zu 5 Links und ein Titelbild. Abstimmung „Bist du dabei?“ mit 👍/👎, Liste der Zusagen. Kategorien: 🎸 Konzert · ⚽ Sport/KSC · 🎯 Dart · 🍺 Kneipe · 🎳 Kegeln · 🚴 Radfahren · 🎱 Billard · ✨ Sonstiges |
 | ✉️ | **Einladungslink** | Pro Event ein Link für Gäste – Zu- oder Absage mit Name und Kommentar, ohne Login. Link jederzeit erneuerbar. |
 | 🏆 | **Ewige Dart-Rangliste** | Siege, Spiele, Quote, Serie 🔥 und Form der letzten 5 Spiele – über alle Jahre, Gäste getrennt |
 | 🎱 | **Weitere Ergebnisse** | Billard, Kegeln, Kicker |

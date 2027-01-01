@@ -5,8 +5,9 @@ const fmt=d=>new Date(d).toLocaleString('de-DE',{weekday:'long',day:'numeric',mo
 async function load(){const r=await fetch('/api/invite/'+encodeURIComponent(t));const e=await r.json();
  if(!r.ok){box.innerHTML=`<h2>😕 ${esc(e.error)}</h2>`;return;}
  const yes=e.rsvps.filter(x=>x.status==='ja');
- box.innerHTML=`<h2>${ICON[e.category]||'✨'} Du bist eingeladen!</h2><h3 class="big">${esc(e.title)}</h3>
- <p>📅 ${fmt(e.date)}${e.place?`<br>📍 ${esc(e.place)}`:''}</p>${e.description?`<p>${esc(e.description).replace(/\n/g,'<br>')}</p>`:''}
+ const lk=(e.links||'').split('\n').filter(Boolean).map(l=>{let h=l;try{h=new URL(l).hostname.replace(/^www\./,'')}catch{}return `<a href="${esc(l)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(h)}</a>`}).join(' · ');
+ box.innerHTML=`${e.image?`<img class="evimg" src="/api/invite/${encodeURIComponent(t)}/image" alt="">`:''}<h2>${ICON[e.category]||'✨'} Du bist eingeladen!</h2><h3 class="big">${esc(e.title)}</h3>
+ <p>📅 ${fmt(e.date)}${e.place?`<br>📍 ${esc(e.place)}`:''}</p>${e.description?`<p>${esc(e.description).replace(/\n/g,'<br>')}</p>`:''}${lk?`<p class="links">${lk}</p>`:''}
  <p><a class="btnlink sec" href="/api/invite/${encodeURIComponent(t)}/ics">📆 In meinen Kalender</a></p>
  <p class="mut">✅ Zusagen: ${yes.length?yes.map(x=>esc(x.name)).join(', '):'noch keine'}</p>
  <form id="f"><input name="name" placeholder="Dein Name" required maxlength="60" value="${esc(localStorage.getItem('gastname')||'')}">

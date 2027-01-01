@@ -23,5 +23,5 @@ jobs:
           push: true
           tags: |
             ghcr.io/jbkunama1/hai.maennerabend:latest
-            ghcr.io/jbkunama1/hai.maennerabend:0.3.2
+            ghcr.io/jbkunama1/hai.maennerabend:0.4.0
             ghcr.io/jbkunama1/hai.maennerabend:${{ github.event.workflow_run.head_sha || github.sha }}
