@@ -12,6 +12,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     environment:
       SITE_PASSWORD: ${SITE_PASSWORD}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       SETUP_TOKEN: ${SETUP_TOKEN}
       INVITE_WITHOUT_SITE_PASSWORD: ${INVITE_WITHOUT_SITE_PASSWORD:-true}
       MEMBERS: ${MEMBERS:-Line,Timo,Willi}

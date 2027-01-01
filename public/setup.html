@@ -1,18 +1,21 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#14181f"><meta name="apple-mobile-web-app-capable" content="yes"><script src="/theme.js"></script><link rel="manifest" href="/manifest.webmanifest">
-<meta name="robots" content="noindex"><title>Ersteinrichtung – hAI.Männerabend</title><link rel="stylesheet" href="/style.css"></head><body>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#14181f"><meta name="apple-mobile-web-app-capable" content="yes"><script src="theme.js"></script><link rel="manifest" href="manifest.webmanifest">
+<meta name="robots" content="noindex"><title>Ersteinrichtung – hAI.Männerabend</title><link rel="stylesheet" href="style.css"></head><body>
 <header><h1>🍻 Ersteinrichtung</h1><span data-themes></span></header>
 <main><div class="card center"><h2>🔐 Eigenes Passwort festlegen</h2>
-<p class="mut">Jedes Mitglied legt hier einmalig sein Passwort fest. Den Setup-Token bekommst du von Daniel.</p>
-<form id="f"><select name="name" id="names"></select><input name="token" type="password" placeholder="Setup-Token" required autocomplete="off">
+<p class="mut">Jedes Mitglied legt hier einmalig sein Passwort fest. <span id="hint">Den Setup-Token bekommst du vom Admin.</span></p>
+<form id="f"><select name="name" id="names"></select><input name="token" id="tok" type="password" placeholder="Setup-Token" required autocomplete="off">
 <input name="password" type="password" placeholder="Neues Passwort (mind. 8 Zeichen)" minlength="8" required autocomplete="new-password">
 <input name="password2" type="password" placeholder="Passwort wiederholen" minlength="8" required autocomplete="new-password"><button>Passwort speichern</button></form>
-<p id="msg"></p><p><a href="/">Zur Anmeldung</a></p></div></main>
+<p id="msg"></p><p><a href="./">Zur Anmeldung</a></p></div></main>
 <script>
-const $=s=>document.querySelector(s);
-fetch('/api/setup').then(r=>r.json()).then(l=>{$('#names').innerHTML=l.map(u=>`<option ${u.done?'disabled':''}>${u.name}</option>`).join('');
+const $=s=>document.querySelector(s),T=new URLSearchParams(location.search).get('t');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+if(T){$('#names').remove();$('#tok').remove();$('#hint').textContent='Dein persönlicher Einrichtungslink: Lege jetzt dein Passwort fest.';}
+else fetch('api/setup').then(r=>r.json()).then(l=>{$('#names').innerHTML=l.map(u=>`<option ${u.done?'disabled':''}>${esc(u.name)}</option>`).join('');
  if(l.every(u=>u.done))$('#msg').textContent='✅ Alle Passwörter sind gesetzt.';});
 $('#f').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+ if(T)d.t=T;
  if(d.password!==d.password2)return $('#msg').textContent='❌ Passwörter stimmen nicht überein.';
- const r=await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
- $('#msg').textContent=r.ok?'✅ Gespeichert. Du kannst dich jetzt anmelden.':'❌ '+(await r.json()).error; if(r.ok)setTimeout(()=>location.href='/',1500);};
+ const r=await fetch('api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+ $('#msg').textContent=r.ok?'✅ Gespeichert. Du kannst dich jetzt anmelden.':'❌ '+(await r.json()).error; if(r.ok)setTimeout(()=>location.href='./',1500);};
 </script></body></html>

@@ -14,69 +14,114 @@ jobs:
       - name: Start ohne Seitenpasswort muss scheitern
         run: |
           if docker run --rm -e SETUP_TOKEN=x maennerabend:test; then echo "❌ startet ohne SITE_PASSWORD"; exit 1; else echo "✅ Start ohne SITE_PASSWORD verweigert"; fi
-      - name: Container starten (read-only, UID 1000)
+      - name: Altbestand aus v0.4.0 anlegen (für den Migrationstest)
         run: |
           mkdir -p data && sudo chown 1000:1000 data
+          docker run -d --name alt -u 1000:1000 -p 8081:8080 -e SITE_PASSWORD=sitepw -e SEED_DEMO=true -v "$PWD/data:/data" ghcr.io/jbkunama1/hai.maennerabend:0.4.0
+          for i in $(seq 1 30); do curl -sf localhost:8081/health && break; sleep 1; done
+          docker stop alt >/dev/null && docker rm alt >/dev/null && echo "✅ Alte Datenbank v0.4.0 angelegt"
+      - name: Container starten (read-only, UID 1000)
+        run: |
           docker run -d --name maennerabend-test --read-only --tmpfs /tmp --cap-drop ALL -u 1000:1000 -p 8080:8080 \
-            -e SITE_PASSWORD=sitepw -e SETUP_TOKEN=testtoken -e SEED_DEMO=true -e MAX_UPLOAD_MB=1 -v "$PWD/data:/data" maennerabend:test
+            -e SITE_PASSWORD=sitepw -e SETUP_TOKEN=testtoken -e ADMIN_PASSWORD=adminpw123 -e SEED_DEMO=true -e MAX_UPLOAD_MB=1 -v "$PWD/data:/data" maennerabend:test
           for i in $(seq 1 30); do curl -sf localhost:8080/health && break; sleep 1; done
           docker logs maennerabend-test
       - name: Funktionstest
         run: |
-          set -e; B=localhost:8080; J='Content-Type: application/json'
+          set -e; B=localhost:8080; G=$B/maennerabend; J='Content-Type: application/json'
           ok(){ echo "✅ $1"; }; fail(){ echo "❌ $1"; docker logs maennerabend-test; exit 1; }
           check(){ [ "$2" = "$3" ] && ok "$1 ($2)" || fail "$1: erwartet $3, bekommen $2"; }
           code(){ curl -s -o /dev/null -w '%{http_code}' "$@"; }
           check "Health" "$(code $B/health)" 200
-          check "Startseite ohne Seitenpasswort leitet um" "$(code $B/)" 302
-          check "Setup-Seite ohne Seitenpasswort leitet um" "$(code $B/setup)" 302
-          check "API ohne Seitenpasswort gesperrt" "$(code $B/api/setup)" 403
-          check "Datei ohne Seitenpasswort gesperrt" "$(code $B/file/1)" 403
-          check "Gate-Seite offen" "$(code $B/gate)" 200
-          check "Seitenpasswort falsch" "$(code -H "$J" -d '{"password":"falsch"}' $B/api/gate)" 401
-          check "Seitenpasswort richtig" "$(code -c c.txt -H "$J" -d '{"password":"sitepw"}' $B/api/gate)" 200
+          check "Gruppe ohne Seitenpasswort leitet um" "$(code $G/)" 302
+          check "Setup-Seite ohne Seitenpasswort leitet um" "$(code $G/setup)" 302
+          check "API ohne Seitenpasswort gesperrt" "$(code $G/api/setup)" 403
+          check "Datei ohne Seitenpasswort gesperrt" "$(code $G/file/1)" 403
+          check "Gate-Seite offen" "$(code $G/gate)" 200
+          check "Seitenpasswort falsch" "$(code -H "$J" -d '{"password":"falsch"}' $G/api/gate)" 401
+          check "Seitenpasswort richtig" "$(code -c c.txt -H "$J" -d '{"password":"sitepw"}' $G/api/gate)" 200
           C="-b c.txt -c c.txt"
-          check "Startseite mit Seitenpasswort" "$(code $C $B/)" 200
-          check "API ohne Login gesperrt" "$(code $C $B/api/events)" 401
-          check "Setup mit falschem Token" "$(code $C -H "$J" -d '{"token":"x","name":"Line","password":"geheim123"}' $B/api/setup)" 403
-          check "Setup Line" "$(code $C -H "$J" -d '{"token":"testtoken","name":"Line","password":"geheim123"}' $B/api/setup)" 200
-          check "Setup doppelt" "$(code $C -H "$J" -d '{"token":"testtoken","name":"Line","password":"anders123"}' $B/api/setup)" 409
-          check "Login falsch" "$(code $C -H "$J" -d '{"name":"Line","password":"falsch"}' $B/api/login)" 401
-          check "Login" "$(code $C -H "$J" -d '{"name":"Line","password":"geheim123"}' $B/api/login)" 200
-          curl -s $C $B/api/me | grep -q '"Willi"' && ok "Mitglieder Line, Timo, Willi" || fail "Mitglieder"
-          curl -s $C $B/api/today | grep -q '"quote":"..*"' && ok "Spruch des Tages" || fail "Spruch"
-          check "Event anlegen" "$(code $C -H "$J" -d '{"title":"Konzert","category":"Konzert","date":"2027-03-01T20:00","place":"Tollhaus"}' $B/api/events)" 201
-          INV=$(curl -s $C $B/api/events | grep -o '"invite":"[^"]*"' | head -1 | cut -d'"' -f4)
-          check "Einladungsseite ohne Seitenpasswort" "$(code $B/e/$INV)" 200
-          check "Einladung lesen ohne Seitenpasswort" "$(code $B/api/invite/$INV)" 200
-          check "Gast sagt zu" "$(code -H "$J" -d '{"name":"Gast Peter","status":"ja"}' $B/api/invite/$INV)" 200
-          curl -s $B/api/invite/$INV/ics | grep -q "BEGIN:VEVENT" && ok "Kalender für Gäste (.ics)" || fail "ICS Gast"
-          curl -s $C $B/api/events/1/ics | grep -q "SUMMARY:" && ok "Kalender für Mitglieder (.ics)" || fail "ICS Mitglied"
-          check "Mitglied sagt zu" "$(code $C -H "$J" -d '{"status":"ja"}' $B/api/events/1/rsvp)" 200
-          curl -s $C $B/api/events | grep -q '"going":"Line"' && ok "Wer ist dabei: Line" || fail "Zusage Mitglied"
-          check "Ungültiger Link" "$(code $B/api/invite/falsch)" 404
-          check "Gast kommt nicht an andere Daten" "$(code $B/api/events)" 403
-          check "Dartspiel" "$(code $C -H "$J" -d '{"game":"Dart","player1":"Line","player2":"Gast Peter","winner":"Line","result":"3:0"}' $B/api/games)" 201
-          curl -s $C $B/api/ranking | grep -q '"name":"Line","member":true' && ok "Ewige Rangliste" || fail "Rangliste"
+          check "Gruppe mit Seitenpasswort" "$(code $C $G/)" 200
+          check "API ohne Login gesperrt" "$(code $C $G/api/events)" 401
+          check "Setup mit falschem Token" "$(code $C -H "$J" -d '{"token":"x","name":"Line","password":"geheim123"}' $G/api/setup)" 403
+          check "Setup Line" "$(code $C -H "$J" -d '{"token":"testtoken","name":"Line","password":"geheim123"}' $G/api/setup)" 200
+          check "Setup doppelt" "$(code $C -H "$J" -d '{"token":"testtoken","name":"Line","password":"anders123"}' $G/api/setup)" 409
+          check "Login falsch" "$(code $C -H "$J" -d '{"name":"Line","password":"falsch"}' $G/api/login)" 401
+          check "Login" "$(code $C -H "$J" -d '{"name":"Line","password":"geheim123"}' $G/api/login)" 200
+          curl -s $C $G/api/me | grep -q '"Willi"' && ok "Mitglieder Line, Timo, Willi" || fail "Mitglieder"
+          [ "$(curl -s $C $G/api/events | grep -o '"title":"Dartabend"' | wc -l)" = 1 ] && ok "Migration: Alt-Events in Gruppe Männerabend, nicht doppelt" || fail "Migration Events"
+          curl -s $C $G/api/ranking | grep -q '"name":"Willi"' && ok "Migration: alte Rangliste erhalten" || fail "Migration Rangliste"
+          curl -s $C $G/api/today | grep -q '"quote":"..*"' && ok "Spruch des Tages" || fail "Spruch"
+          check "Event anlegen" "$(code $C -H "$J" -d '{"title":"Konzert","category":"Konzert","date":"2027-03-01T20:00","place":"Tollhaus"}' $G/api/events)" 201
+          INV=$(curl -s $C $G/api/events | grep -o '"invite":"[^"]*"' | head -1 | cut -d'"' -f4)
+          check "Einladungsseite ohne Seitenpasswort" "$(code $G/e/$INV)" 200
+          check "Einladung lesen ohne Seitenpasswort" "$(code $G/api/invite/$INV)" 200
+          check "Gast sagt zu" "$(code -H "$J" -d '{"name":"Gast Peter","status":"ja"}' $G/api/invite/$INV)" 200
+          curl -s $G/api/invite/$INV/ics | grep -q "BEGIN:VEVENT" && ok "Kalender für Gäste (.ics)" || fail "ICS Gast"
+          curl -s $C $G/api/events/1/ics | grep -q "SUMMARY:" && ok "Kalender für Mitglieder (.ics)" || fail "ICS Mitglied"
+          check "Mitglied sagt zu" "$(code $C -H "$J" -d '{"status":"ja"}' $G/api/events/1/rsvp)" 200
+          curl -s $C $G/api/events | grep -q '"going":"Line"' && ok "Wer ist dabei: Line" || fail "Zusage Mitglied"
+          check "Ungültiger Link" "$(code $G/api/invite/falsch)" 404
+          check "Gast kommt nicht an andere Daten" "$(code $G/api/events)" 403
+          check "Dartspiel" "$(code $C -H "$J" -d '{"game":"Dart","player1":"Line","player2":"Gast Peter","winner":"Line","result":"3:0"}' $G/api/games)" 201
+          curl -s $C $G/api/ranking | grep -q '"name":"Line","member":true' && ok "Ewige Rangliste" || fail "Rangliste"
           cp "media/WhatsApp Image 2026-12-30 at 19.35.33.jpeg" bild.jpg
-          check "Bild hochladen" "$(code $C -X PUT --data-binary @bild.jpg "$B/api/media?name=bild.jpg")" 201
-          check "Falscher Dateityp" "$(code $C -X PUT --data-binary @bild.jpg "$B/api/media?name=x.exe")" 415
+          check "Bild hochladen" "$(code $C -X PUT --data-binary @bild.jpg "$G/api/media?name=bild.jpg")" 201
+          check "Falscher Dateityp" "$(code $C -X PUT --data-binary @bild.jpg "$G/api/media?name=x.exe")" 415
           head -c 2000000 /dev/zero > gross.pdf
-          check "Zu große Datei" "$(code $C -X PUT --data-binary @gross.pdf "$B/api/media?name=gross.pdf")" 413
-          check "Datei mit Seitenpasswort, ohne Login" "$(code -b "gate=$(grep gate c.txt | awk '{print $7}')" $B/file/1)" 401
-          check "Datei mit Login" "$(code $C $B/file/1)" 200
-          check "Video-Range" "$(code $C -H 'Range: bytes=0-3' $B/file/1)" 206
-          curl -s $C $B/api/today | grep -q '"image":{"id"' && ok "Bild des Tages" || fail "Bild des Tages"
-          EVID=$(curl -s $B/api/invite/$INV | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
-          check "Event mit Links und Titelbild" "$(code $C -X PUT -H "$J" -d '{"title":"Konzert","category":"Konzert","date":"2027-03-01T20:00","links":"https://example.org/tickets javascript:alert(1)","image_id":1}' $B/api/events/$EVID)" 200
-          curl -s $B/api/invite/$INV | grep -q '"links":"https://example.org/tickets"' && ok "Nur sichere Links übernommen" || fail "Links"
-          check "Titelbild für Gäste" "$(code $B/api/invite/$INV/image)" 200
-          check "Titelbild ohne gültigen Link" "$(code $B/api/invite/falsch/image)" 404
-          check "Idee posten" "$(code $C -H "$J" -d '{"type":"idee","title":"Radtour"}' $B/api/posts)" 201
+          check "Zu große Datei" "$(code $C -X PUT --data-binary @gross.pdf "$G/api/media?name=gross.pdf")" 413
+          check "Datei mit Seitenpasswort, ohne Login" "$(code -b "gate=$(grep gate c.txt | awk '{print $7}')" $G/file/1)" 401
+          check "Datei mit Login" "$(code $C $G/file/1)" 200
+          check "Video-Range" "$(code $C -H 'Range: bytes=0-3' $G/file/1)" 206
+          curl -s $C $G/api/today | grep -q '"image":{"id"' && ok "Bild des Tages" || fail "Bild des Tages"
+          EVID=$(curl -s $G/api/invite/$INV | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
+          check "Event mit Links und Titelbild" "$(code $C -X PUT -H "$J" -d '{"title":"Konzert","category":"Konzert","date":"2027-03-01T20:00","links":"https://example.org/tickets javascript:alert(1)","image_id":1}' $G/api/events/$EVID)" 200
+          curl -s $G/api/invite/$INV | grep -q '"links":"https://example.org/tickets"' && ok "Nur sichere Links übernommen" || fail "Links"
+          check "Titelbild für Gäste" "$(code $G/api/invite/$INV/image)" 200
+          check "Titelbild ohne gültigen Link" "$(code $G/api/invite/falsch/image)" 404
+          check "Idee posten" "$(code $C -H "$J" -d '{"type":"idee","title":"Radtour"}' $G/api/posts)" 201
           check "Pfad-Traversal" "$(code $C --path-as-is $B/../server.js)" 404
           docker restart maennerabend-test >/dev/null; for i in $(seq 1 30); do curl -sf $B/health >/dev/null && break; sleep 1; done
-          curl -s $C $B/api/ranking | grep -q '"Line"' && ok "Daten und Anmeldung nach Neustart erhalten" || fail "Persistenz"
+          curl -s $C $G/api/ranking | grep -q '"Line"' && ok "Daten und Anmeldung nach Neustart erhalten" || fail "Persistenz"
           ls data/backup/ | grep -q "maennerabend-.*\.db" && ok "Tägliche DB-Sicherung" || fail "DB-Sicherung"
+          # ---- Admin und zweite Gruppe ----
+          A="-b a.txt -c a.txt"
+          check "Root ohne Standardgruppe neutral" "$(code $B/)" 200
+          check "Unbekannte Gruppe" "$(code $B/gibtsnicht/)" 404
+          check "Admin-API ohne Login" "$(code $B/admin/api/groups)" 401
+          check "Admin-Passwort falsch" "$(code -H "$J" -d '{"password":"x"}' $B/admin/api/login)" 401
+          check "Admin-Login" "$(code $A -H "$J" -d '{"password":"adminpw123"}' $B/admin/api/login)" 200
+          check "Admin-Seite" "$(code $A $B/admin/)" 200
+          check "Reservierter Pfad abgelehnt" "$(code $A -H "$J" -d '{"slug":"admin","name":"X","categories":"A","site_password":"coltspw123"}' $B/admin/api/groups)" 400
+          check "Gruppe Rauchende Colts anlegen" "$(code $A -H "$J" -d '{"slug":"colts","name":"Rauchende Colts","emoji":"🤠","theme":"kneipe","categories":"Poker, Kneipe","games":"Poker","ranking_game":"Poker","site_password":"coltspw123"}' $B/admin/api/groups)" 201
+          check "Pfad doppelt abgelehnt" "$(code $A -H "$J" -d '{"slug":"colts","name":"X","categories":"A","site_password":"coltspw123"}' $B/admin/api/groups)" 409
+          CID=$(curl -s $A $B/admin/api/groups | grep -o '"id":[0-9]*,"slug":"colts"' | grep -o '[0-9]*' | head -1)
+          LINK=$(curl -s $A -H "$J" -d '{"name":"Bernd"}' $B/admin/api/groups/$CID/members | grep -o '/colts/setup?t=[^"]*')
+          [ -n "$LINK" ] && ok "Mitglied Bernd mit Einrichtungslink" || fail "Einrichtungslink"
+          H=$B/colts; K="-b k.txt -c k.txt"
+          check "Colts: Seitenpasswort von Männerabend gilt nicht" "$(code -H "$J" -d '{"password":"sitepw"}' $H/api/gate)" 401
+          check "Colts: Männerabend-Cookies gelten nicht" "$(code $C $H/api/events)" 403
+          check "Colts: Seitenpasswort" "$(code $K -H "$J" -d '{"password":"coltspw123"}' $H/api/gate)" 200
+          T=${LINK#*t=}
+          check "Colts: Passwort über Einrichtungslink" "$(code $K -H "$J" -d "{\"t\":\"$T\",\"password\":\"bernd1234\"}" $H/api/setup)" 200
+          check "Colts: Einrichtungslink nur einmal" "$(code $K -H "$J" -d "{\"t\":\"$T\",\"password\":\"nochmal123\"}" $H/api/setup)" 403
+          check "Colts: Männerabend-Login gilt nicht" "$(code $K -H "$J" -d '{"name":"Line","password":"geheim123"}' $H/api/login)" 401
+          check "Colts: Login Bernd" "$(code $K -H "$J" -d '{"name":"Bernd","password":"bernd1234"}' $H/api/login)" 200
+          [ "$(curl -s $K $H/api/events)" = "[]" ] && ok "Colts sieht keine Männerabend-Events" || fail "Trennung Events"
+          curl -s $K $H/api/media | grep -q '"id"' && fail "Trennung Medien" || ok "Colts sieht keine Männerabend-Medien"
+          check "Colts: fremde Datei gesperrt" "$(code $K $H/file/1)" 404
+          check "Colts: Poker-Event" "$(code $K -H "$J" -d '{"title":"Pokerabend","category":"Poker","date":"2027-02-01T20:00"}' $H/api/events)" 201
+          check "Colts: Poker-Spiel" "$(code $K -H "$J" -d '{"game":"Poker","player1":"Bernd","player2":"Gast","winner":"Bernd"}' $H/api/games)" 201
+          curl -s $K $H/api/ranking | grep -q '"name":"Bernd"' && ok "Colts: eigene Poker-Rangliste" || fail "Colts Rangliste"
+          curl -s $C $G/api/events | grep -q Pokerabend && fail "Männerabend sieht Colts" || ok "Männerabend sieht keine Colts-Events"
+          check "Standardgruppe setzen" "$(code $A -X PUT -H "$J" -d '{"default_group":"maennerabend"}' $B/admin/api/settings)" 200
+          check "Root leitet zur Standardgruppe" "$(code $B/)" 302
+          check "Gruppe löschen ohne Bestätigung" "$(code $A -X DELETE -H "$J" -d '{}' $B/admin/api/groups/$CID)" 400
+          check "Gruppe löschen" "$(code $A -X DELETE -H "$J" -d '{"confirm":"colts"}' $B/admin/api/groups/$CID)" 204
+          check "Gelöschte Gruppe weg" "$(code $H/)" 404
+          check "Erste Gruppe nicht löschbar" "$(code $A -X DELETE -H "$J" -d '{"confirm":"maennerabend"}' $B/admin/api/groups/1)" 400
+          # Für die Screenshots: Colts neu anlegen
+          code $A -H "$J" -d '{"slug":"colts","name":"Rauchende Colts","emoji":"🤠","theme":"kneipe","categories":"Poker, Kneipe","games":"Poker","ranking_game":"Poker","site_password":"coltspw123"}' $B/admin/api/groups >/dev/null
           [ "$(docker inspect -f '{{.State.Health.Status}}' maennerabend-test)" != unhealthy ] && ok "Docker-Healthcheck" || fail "Healthcheck"
       - name: Screenshots (Handy und Desktop, alle Themes)
         run: |
@@ -84,18 +129,22 @@ jobs:
           cat > shot.js <<'JS'
           const { chromium } = require('playwright');
           (async () => {
-            const b = await chromium.launch(), B = 'http://localhost:8080';
+            const b = await chromium.launch(), B = 'http://localhost:8080', G = B + '/maennerabend/';
             const ctxs = { handy: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, desktop: { viewport: { width: 1280, height: 900 } } };
             for (const [dev, opt] of Object.entries(ctxs)) {
               const c = await b.newContext(opt), p = await c.newPage();
-              await p.goto(B + '/'); await p.screenshot({ path: `${dev}-0-gate.png` });
+              await p.goto(G); await p.screenshot({ path: `${dev}-0-gate.png` });
               await p.fill('input[name=password]', 'sitepw'); await p.click('button'); await p.waitForLoadState('networkidle');
               await p.fill('input[name=name]', 'Line'); await p.fill('input[name=password]', 'geheim123'); await p.click('#lf button'); await p.waitForTimeout(800);
-              const themes = dev === 'handy' ? ['gold', 'ksc', 'kneipe', 'stadion', 'hell'] : ['gold', 'hell'];
+              const themes = dev === 'handy' ? ['gold', 'ksc', 'hell'] : ['gold'];
               for (const t of themes) { await p.evaluate(t => setTheme(t), t);
-                for (const v of ['start', 'events', 'dart', 'medien', 'posts']) { await p.goto(B + '/#' + v); await p.waitForTimeout(700); await p.screenshot({ path: `${dev}-${t}-${v}.png`, fullPage: true }); } }
-              const inv = await p.evaluate(async () => (await (await fetch('/api/events')).json())[0].invite);
-              const g = await (await b.newContext(opt)).newPage(); await g.goto(B + '/e/' + inv); await g.waitForTimeout(700); await g.screenshot({ path: `${dev}-gast-einladung.png`, fullPage: true });
+                for (const v of ['start', 'events', 'dart', 'medien', 'posts']) { await p.goto(G + '#' + v); await p.waitForTimeout(700); await p.screenshot({ path: `${dev}-${t}-${v}.png`, fullPage: true }); } }
+              const inv = await p.evaluate(async () => (await (await fetch('api/events')).json())[0].invite);
+              const g = await (await b.newContext(opt)).newPage(); await g.goto(G + 'e/' + inv); await g.waitForTimeout(700); await g.screenshot({ path: `${dev}-gast-einladung.png`, fullPage: true });
+              const a = await (await b.newContext(opt)).newPage(); await a.goto(B + '/admin/'); await a.waitForTimeout(500); await a.screenshot({ path: `${dev}-admin-0-login.png` });
+              await a.fill('input[name=password]', 'adminpw123'); await a.click('#lf button'); await a.waitForTimeout(800); await a.screenshot({ path: `${dev}-admin-1-gruppen.png`, fullPage: true });
+              await a.locator('[data-open]').last().click(); await a.waitForTimeout(800); await a.screenshot({ path: `${dev}-admin-2-gruppe.png`, fullPage: true });
+              const k = await (await b.newContext(opt)).newPage(); await k.goto(B + '/colts/'); await k.waitForTimeout(500); await k.screenshot({ path: `${dev}-colts-gate.png` });
             }
             await b.close();
           })().catch(e => { console.error(e); process.exit(1); });
